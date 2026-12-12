@@ -52,3 +52,15 @@ test('mobile admin manages inventory', async ({ page: p }) => {
   await p.getByText('Confirm deletion', { exact: true }).click()
   await expect(row).toHaveCount(0)
 })
+
+test('sold out shows stay disabled and venue filters can be reset', async ({ page: p }) => {
+  await enter(p)
+  await p.getByText('Filters', { exact: true }).click()
+  await p.getByLabel('Venue').fill('India Habitat')
+  await expect(p.locator('article')).toHaveCount(1)
+  await expect(p.getByRole('button', { name: 'Sold out' })).toBeDisabled()
+  await p.getByText('Clear all', { exact: true }).click()
+  await expect(p.locator('article')).toHaveCount(6)
+  await p.getByLabel('Sign out').click()
+  await expect(p.getByText('Welcome back')).toBeVisible()
+})
