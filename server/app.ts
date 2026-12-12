@@ -1,4 +1,4 @@
-import {catalog,fail} from "./catalog.ts"
+import { catalog, fail } from './catalog.ts'
 import express from 'express'
 import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto'
@@ -77,7 +77,7 @@ export function createApp({ dbPath, adminEmail, adminPassword, now = Date.now }:
     if (res.locals.user.role !== 'admin') fail(403, 'Admin access required')
     next()
   }
-  const save=catalog(db,api,admin,now)
+  const save = catalog(db, api, admin, now)
   // routes
   api.use((_req, _res) => fail(404, 'Not found'))
   const errors: express.ErrorRequestHandler = (err, _req, res, _next) => {

@@ -54,21 +54,39 @@ test('registration cannot grant admin, login issues bearer token', async () => {
   assert.ok(await login(email))
   await api('events', 403, user.token, {})
 })
-const show={code:'M1',name:'Midnight',venue:'The Yard',category:'Music',date:'2030-02-10T12:30:00Z',price:19.95,seats:3}
-test('admin catalog, unique codes, stock and combined search',async()=>{
- const a=await login(adminEmail)
- const {id}=await api('events',201,a,show)
- await api('events',409,a,{...show,code:'m1'})
- const other=await api('events',201,a,{...show,code:'M2',date:'2029-02-10T12:30:00Z'})
- await api('events/'+id,409,a,{...show,code:'M2'},'PUT')
- await api('events/'+id,200,a,{...show,name:'Midnight Club'},'PUT')
- assert.equal((await api('events',200,a)).length,1)
- const search='events/search?name=club&venue=yard&category=Music&from=2030-02-10&to=2030-02-10&minPrice=19.95&maxPrice=20'
- assert.equal((await api(search,200,a))[0].id,id)
- for(const q of ['name=nope','venue=nope','category=nope','from=2031-01-01','to=2030-02-09','minPrice=20','maxPrice=19'])assert.deepEqual(await api('events/search?'+q,200,a),[])
- await api('events/search?from=bad',400,a)
- await api('events/'+other.id+'/add-seats',400,a,{seats:-1})
- assert.equal((await api('events/'+id+'/add-seats',200,a,{seats:2})).seats,5)
- await api('events/'+other.id,204,a,undefined,'DELETE')
- await api('events/'+other.id,404,a,undefined,'DELETE')
+const show = {
+  code: 'M1',
+  name: 'Midnight',
+  venue: 'The Yard',
+  category: 'Music',
+  date: '2030-02-10T12:30:00Z',
+  price: 19.95,
+  seats: 3,
+}
+test('admin catalog, unique codes, stock and combined search', async () => {
+  const a = await login(adminEmail)
+  const { id } = await api('events', 201, a, show)
+  await api('events', 409, a, { ...show, code: 'm1' })
+  const other = await api('events', 201, a, { ...show, code: 'M2', date: '2029-02-10T12:30:00Z' })
+  await api('events/' + id, 409, a, { ...show, code: 'M2' }, 'PUT')
+  await api('events/' + id, 200, a, { ...show, name: 'Midnight Club' }, 'PUT')
+  assert.equal((await api('events', 200, a)).length, 1)
+  const search =
+    'events/search?name=club&venue=yard&category=Music&from=2030-02-10&to=2030-02-10&minPrice=19.95&maxPrice=20'
+  assert.equal((await api(search, 200, a))[0].id, id)
+  for (const q of [
+    'name=nope',
+    'venue=nope',
+    'category=nope',
+    'from=2031-01-01',
+    'to=2030-02-09',
+    'minPrice=20',
+    'maxPrice=19',
+  ])
+    assert.deepEqual(await api('events/search?' + q, 200, a), [])
+  await api('events/search?from=bad', 400, a)
+  await api('events/' + other.id + '/add-seats', 400, a, { seats: -1 })
+  assert.equal((await api('events/' + id + '/add-seats', 200, a, { seats: 2 })).seats, 5)
+  await api('events/' + other.id, 204, a, undefined, 'DELETE')
+  await api('events/' + other.id, 404, a, undefined, 'DELETE')
 })
