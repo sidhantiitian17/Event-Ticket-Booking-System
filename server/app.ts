@@ -1,3 +1,4 @@
+import {catalog,fail} from "./catalog.ts"
 import express from 'express'
 import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto'
@@ -32,9 +33,6 @@ export function createApp({ dbPath, adminEmail, adminPassword, now = Date.now }:
     res.set('Cache-Control', 'no-store')
     next()
   })
-  function fail(status: number, error: string): never {
-    throw Object.assign(new Error(error), { status })
-  }
   api.post(['/auth/register', '/auth/login'], (req, res) => {
     const registering = req.path.endsWith('register')
     const { email, password } = credentials.parse(req.body)
@@ -79,7 +77,7 @@ export function createApp({ dbPath, adminEmail, adminPassword, now = Date.now }:
     if (res.locals.user.role !== 'admin') fail(403, 'Admin access required')
     next()
   }
-  api.post('/events', admin)
+  const save=catalog(db,api,admin,now)
   // routes
   api.use((_req, _res) => fail(404, 'Not found'))
   const errors: express.ErrorRequestHandler = (err, _req, res, _next) => {
@@ -97,5 +95,5 @@ export function createApp({ dbPath, adminEmail, adminPassword, now = Date.now }:
   }
   app.use(errors)
   app.use(express.static('dist'))
-  return { app, close: () => db.close() }
+  return { app, save, close: () => db.close() }
 }
