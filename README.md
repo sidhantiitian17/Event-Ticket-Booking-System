@@ -1,0 +1,84 @@
+# Encore
+
+A full-stack event ticket booking kata by **Prashast Sidhant** with OpenAI Codex as AI co-author. Discover upcoming shows, reserve tickets, check the original amount, or cancel before showtime. Organizers can manage events and replenish seats.
+
+![Discover events](docs/discover.jpg)
+
+## Run locally
+
+Use Node.js 24 LTS and npm. Express serves both the compiled React SPA and the API on the same origin. SQLite is bundled with Node. Run these commands from the project root in Bash.
+
+```bash
+npm ci
+npm run build
+read -rsp "New admin password (8–128 characters): " ADMIN_PASSWORD
+echo
+export ADMIN_PASSWORD
+ADMIN_EMAIL=organizer@example.com DEMO=1 npm start
+```
+
+Open [localhost:3000](http://127.0.0.1:3000). Sign in with the organizer email and the password you entered or choose **Create account** for a standard buyer. Never commit credentials. The first launch creates encore.db. The optional DEMO=1 seeds six fictional events only for a new database. The admin bootstrap only inserts a new email and never promotes an existing account or resets its password. Use a fresh email. Restart with npm start to reuse stored data. Rebuild after UI changes.
+
+PORT, HOST and DB_PATH override 3000, 127.0.0.1 and encore.db. For a separate clean demo point DB_PATH at a new file. Keep the database on persistent storage. A transient serverless filesystem will lose reservations.
+
+## Verify
+
+```bash
+npm test
+npm run build
+npx playwright install chromium
+npm run e2e
+```
+
+Linux CI may need npx playwright install --with-deps chromium. To use a local executable set CHROMIUM to its path. The browser suite starts its own loopback server on port 4318 with a fresh test database. Stop any other service on that port. Test databases match test-*.db and are ignored. The API tests use temporary on-disk databases.
+
+See [acceptance examples](ACCEPTANCE.md) and [test evidence](docs/TEST-REPORT.md).
+
+## How it works
+
+React, Tailwind CSS and Vite render the single page. Native dialogs keep keyboard focus inside confirmations. The Express router validates requests with Zod. SQLite stores normalized accounts, hashed sessions, events and bookings. Passwords use salted scrypt. Bearer tokens expire after 24 hours. Sign-out clears the browser session. Server-side revocation before expiry is a follow-up.
+
+All routes below use the /api prefix. JSON errors include an error field. Except for auth, send Authorization with a Bearer token returned by registration or login.
+
+| Method | Path | Contract |
+|---|---|---|
+| POST | /auth/register | email and password. Always registers a buyer |
+| POST | /auth/login | email and password. Returns token, role and email |
+| GET | /events | Upcoming shows, earliest first |
+| GET | /events/search | Combine name, venue, category, from, to, minPrice, maxPrice |
+| POST | /events | Admin creates an event |
+| PUT | /events/:id | Admin replaces details. Send expectedSeats for stale edit detection |
+| DELETE | /events/:id | Admin removes a show with no booking history |
+| POST | /events/:id/add-seats | Admin supplies a positive integer seats |
+| POST | /events/:id/book | Buyer supplies a positive integer tickets |
+| GET | /bookings/me | Own receipts, most recent first |
+| POST | /bookings/:id/cancel | Owner only, once, before start |
+
+Example event payload
+
+```json
+{"code":"STG-42","name":"Stage Door","venue":"Pune","category":"Theatre","date":"2035-02-14T19:30:00+05:30","price":499.50,"seats":120}
+```
+
+Send ISO timestamps with a timezone. Search dates are inclusive YYYY-MM-DD calendar days in India. Prices are INR. The API stores integer paise and calculates the booking total inside the same write transaction that decrements stock. No card processing or assigned seating is simulated.
+
+A BEGIN IMMEDIATE transaction serializes competing writes before checking availability. Cancellation checks ownership, status and showtime inside the lock before restoring seats. Unique event codes are normalized to uppercase. Historical bookings retain original totals and refer to the current event details. Events with bookings are protected from deletion to preserve receipts. The public listing excludes past events.
+
+## Screens
+
+![Login](docs/login.jpg)
+![Quantity selection and total](docs/checkout.jpg)
+![Booking history](docs/tickets.jpg)
+<img src="docs/mobile.jpg" width="320" alt="Mobile organizer inventory">
+
+## My AI Usage
+
+I used OpenAI Codex in ChatGPT to read the assessment, define the acceptance examples, write the API and browser tests, implement the application, inspect the screenshots and prepare the documentation. I specified the project, repository, design priorities, test-first workflow and attribution requirements. Codex generated substantial portions of both the tests and implementation, including the database transactions and React components. The workflow used XP Release and Frontend Design guidance.
+
+AI accelerated the feedback cycle by running HTTP and browser scenarios against a real database. It also introduced a stale-edit risk in the initial form. A regression test showed that saving an old form restored a sold ticket. The fix compares expected and current inventory at write time. This illustrates why I need to check assumptions and understand the transaction boundaries before presenting the work. Automated checks do not replace my own review.
+
+[Assessment conversation record](prompts/) is pending the original share link from the author.
+
+## Credits
+
+Photos are from Unsplash. The filenames in public preserve the original photo identifiers. Each source URL is https://images.unsplash.com/photo- followed by the file stem. Space Grotesk and Anton are distributed through Fontsource. Icons are from Lucide. Event details are fictional sample data.
