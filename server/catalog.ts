@@ -15,6 +15,7 @@ export const eventInput = z.object({
   date: z.iso.datetime({ offset: true }),
   price: z.number().min(0).max(1000000).multipleOf(0.01),
   seats: count.or(z.literal(0)),
+  expectedSeats: z.int().nonnegative().optional(),
 })
 const query = z.object({
   name: label.optional(),
@@ -63,7 +64,7 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
     res.json(rows)
   })
   function save(body: unknown, id?: string) {
-    const { code, name, venue, category, date, price, seats } = eventInput.parse(body)
+    const { code, name, venue, category, date, price, seats, expectedSeats } = eventInput.parse(body)
     if (id) find(id)
     const values = [
       code,
@@ -77,14 +78,15 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
     const result = id
       ? db
           .prepare(
-            'UPDATE OR IGNORE events SET code=?,name=?,venue=?,category=?,date=?,cents=?,seats=? WHERE id=?',
+            'UPDATE OR IGNORE events SET code=?,name=?,venue=?,category=?,date=?,cents=?,seats=? WHERE id=? AND seats=coalesce(?,seats)',
           )
-          .run(...values, id)
+          .run(...values, id, expectedSeats??null)
       : db
           .prepare(
             'INSERT OR IGNORE INTO events(code,name,venue,category,date,cents,seats) VALUES(?,?,?,?,?,?,?)',
           )
           .run(...values)
+    if(!result.changes && id && expectedSeats!==undefined && find(id).seats!==expectedSeats)fail(409,'Inventory changed. Close and reopen the editor.')
     if (!result.changes) fail(409, 'Event code already exists')
     return find(id ?? Number(result.lastInsertRowid))
   }

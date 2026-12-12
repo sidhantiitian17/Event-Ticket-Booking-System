@@ -22,7 +22,7 @@ export function EventForm({show,done}:{show?:Show,done:()=>void}){
  const date=show?new Date(Date.parse(show.date)+19800000).toISOString().slice(0,16):''
  return <Submit label="Save event" action={async data=>{
  const values=Object.fromEntries(data)
- await request(show?'events/'+show.id:'events',{...values,date:new Date(values.date+'+05:30').toISOString(),seats:Number(values.seats),price:Number(values.price)},show?'PUT':'POST')
+ await request(show?'events/'+show.id:'events',{...values,expectedSeats:show?.seats,date:new Date(values.date+'+05:30').toISOString(),seats:Number(values.seats),price:Number(values.price)},show?'PUT':'POST')
  done()
  }}>
  <label>Event name<input name="name" required defaultValue={show?.name}/></label>
