@@ -109,6 +109,7 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
   api.delete('/events/:id', admin, (req, res) => {
     const id = String(req.params.id)
     find(id)
+    if(db.prepare('SELECT 1 FROM bookings WHERE eventId=?').get(id))fail(409,'This event has booking history')
     db.prepare('DELETE FROM events WHERE id=?').run(id)
     res.sendStatus(204)
   })
