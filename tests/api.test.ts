@@ -144,27 +144,39 @@ test('last seat race, immutable price, owner-only single cancellation and time l
   await api('bookings/me', 401, owner)
 })
 
-test('stale admin edits cannot undo a reservation, inventory survives reopening',async()=>{
- const token=await login(adminEmail)
- const created=await api('events',201,token,{...show,code:'GUARD'})
- const path='events/'+created.id
- await api(path+'/book',201,token,{tickets:1})
- await api(path,409,token,{...created,expectedSeats:created.seats},'PUT')
- const reopened=createApp({...options,adminPassword:undefined})
- const second=reopened.app.listen(0,'127.0.0.1')
- try{
- await once(second,'listening')
- const addr=second.address()
- assert(addr&&typeof addr==='object')
- const r=await fetch('http://127.0.0.1:'+addr.port+'/api/events',{headers:{Authorization:'Bearer '+token}})
- assert.equal(r.status,200)
- assert.equal((await r.json()).find((e:{id:number})=>e.id===created.id).seats,2)
- }finally{second.close();reopened.close()}
+test('stale admin edits cannot undo a reservation, inventory survives reopening', async () => {
+  const token = await login(adminEmail)
+  const created = await api('events', 201, token, { ...show, code: 'GUARD' })
+  const path = 'events/' + created.id
+  await api(path + '/book', 201, token, { tickets: 1 })
+  await api(path, 409, token, { ...created, expectedSeats: created.seats }, 'PUT')
+  const reopened = createApp({ ...options, adminPassword: undefined })
+  const second = reopened.app.listen(0, '127.0.0.1')
+  try {
+    await once(second, 'listening')
+    const addr = second.address()
+    assert(addr && typeof addr === 'object')
+    const r = await fetch('http://127.0.0.1:' + addr.port + '/api/events', {
+      headers: { Authorization: 'Bearer ' + token },
+    })
+    assert.equal(r.status, 200)
+    assert.equal((await r.json()).find((e: { id: number }) => e.id === created.id).seats, 2)
+  } finally {
+    second.close()
+    reopened.close()
+  }
 })
-test('explicitly reject invalid prices, timestamps and seat counts',async()=>{
- const token=await login(adminEmail)
- for(const bad of [{price:-1},{price:0.005},{date:'yesterday'},{seats:2.1},{name:' '}])await api('events',400,token,{...show,...bad})
- await api('events/999999/book',404,token,{tickets:1})
- await api('bookings/999999/cancel',404,token,{})
- await api('events/search?minPrice=100&maxPrice=10',400,token)
+test('explicitly reject invalid prices, timestamps and seat counts', async () => {
+  const token = await login(adminEmail)
+  for (const bad of [
+    { price: -1 },
+    { price: 0.005 },
+    { date: 'yesterday' },
+    { seats: 2.1 },
+    { name: ' ' },
+  ])
+    await api('events', 400, token, { ...show, ...bad })
+  await api('events/999999/book', 404, token, { tickets: 1 })
+  await api('bookings/999999/cancel', 404, token, {})
+  await api('events/search?minPrice=100&maxPrice=10', 400, token)
 })
