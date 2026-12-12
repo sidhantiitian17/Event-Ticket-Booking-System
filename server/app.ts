@@ -1,4 +1,4 @@
-import {bookings} from "./bookings.ts"
+import { bookings } from './bookings.ts'
 import { catalog, fail } from './catalog.ts'
 import express from 'express'
 import { DatabaseSync } from 'node:sqlite'
@@ -79,7 +79,7 @@ export function createApp({ dbPath, adminEmail, adminPassword, now = Date.now }:
     next()
   }
   const save = catalog(db, api, admin, now)
-  bookings(db,api,now)
+  bookings(db, api, now)
   api.use((_req, _res) => fail(404, 'Not found'))
   const errors: express.ErrorRequestHandler = (err, _req, res, _next) => {
     if (err instanceof z.ZodError) {

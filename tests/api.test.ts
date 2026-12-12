@@ -90,46 +90,56 @@ test('admin catalog, unique codes, stock and combined search', async () => {
   await api('events/' + other.id, 204, a, undefined, 'DELETE')
   await api('events/' + other.id, 404, a, undefined, 'DELETE')
 })
-test('last seat race, immutable price, owner-only single cancellation and time limits',async()=>{
- const admin=await login(adminEmail)
- const owner=(await api('auth/register',201,'',{email:'buyer@example.com',password})).token
- const create=(code:string,date=show.date)=>api('events',201,admin,{...show,date,code})
- const event=await create('RACE')
- const path='events/'+event.id
- const stock=async()=>(await api('events/search?name=Midnight',200,owner)).find((e:{id:number})=>e.id===event.id).seats
- await api(path,403,owner,show,'PUT')
- await api(path,403,owner,undefined,'DELETE')
- await api(path+'/add-seats',403,owner,{seats:4})
- for(const tickets of [0,-1,1.5,'1',true,null,4]){
- await api(path+'/book',tickets===4?409:400,owner,{tickets})
- assert.equal(await stock(),3)
- }
- const booking=await api(path+'/book',201,owner,{tickets:2})
- assert.equal(booking.totalPrice,39.90)
- assert.equal(booking.status,'confirmed')
- assert.equal(await stock(),1)
- const race=await Promise.allSettled([1,2].map(()=>api(path+'/book',201,owner,{tickets:1})))
- assert.equal(race.filter(r=>r.status==='fulfilled').length,1)
- assert.match(String((race.find(r=>r.status==='rejected') as PromiseRejectedResult).reason),/409/)
- assert.equal(await stock(),0)
- await api(path,409,admin,undefined,'DELETE')
- await api(path,200,admin,{...event,price:30,seats:0},'PUT')
- const list=await api('bookings/me',200,owner)
- assert.equal(list.length,2)
- assert.equal(list.find((b:{id:number})=>b.id===booking.id).totalPrice,39.9)
- assert.deepEqual(await api('bookings/me',200,admin),[])
- const cancel='bookings/'+booking.id+'/cancel'
- await api(cancel,403,admin,{})
- assert.equal((await api(cancel,200,owner,{})).status,'cancelled')
- await api(cancel,409,owner,{})
- assert.equal(await stock(),2)
- const past=await create('OLD','2029-01-01T00:00:00Z')
- await api('events/'+past.id+'/book',409,owner,{tickets:1})
- const soon=await create('SOON',new Date(time+1000).toISOString())
- const b=await api('events/'+soon.id+'/book',201,owner,{tickets:1})
- time+=1000
- await api('bookings/'+b.id+'/cancel',409,owner,{})
- await api('events/'+soon.id+'/book',409,owner,{tickets:1})
- time+=86400000
- await api('bookings/me',401,owner)
+test('last seat race, immutable price, owner-only single cancellation and time limits', async () => {
+  const admin = await login(adminEmail)
+  const owner = (await api('auth/register', 201, '', { email: 'buyer@example.com', password }))
+    .token
+  const create = (code: string, date = show.date) =>
+    api('events', 201, admin, { ...show, date, code })
+  const event = await create('RACE')
+  const path = 'events/' + event.id
+  const stock = async () =>
+    (await api('events/search?name=Midnight', 200, owner)).find(
+      (e: { id: number }) => e.id === event.id,
+    ).seats
+  await api(path, 403, owner, show, 'PUT')
+  await api(path, 403, owner, undefined, 'DELETE')
+  await api(path + '/add-seats', 403, owner, { seats: 4 })
+  for (const tickets of [0, -1, 1.5, '1', true, null, 4]) {
+    await api(path + '/book', tickets === 4 ? 409 : 400, owner, { tickets })
+    assert.equal(await stock(), 3)
+  }
+  const booking = await api(path + '/book', 201, owner, { tickets: 2 })
+  assert.equal(booking.totalPrice, 39.9)
+  assert.equal(booking.status, 'confirmed')
+  assert.equal(await stock(), 1)
+  const race = await Promise.allSettled(
+    [1, 2].map(() => api(path + '/book', 201, owner, { tickets: 1 })),
+  )
+  assert.equal(race.filter((r) => r.status === 'fulfilled').length, 1)
+  assert.match(
+    String((race.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason),
+    /409/,
+  )
+  assert.equal(await stock(), 0)
+  await api(path, 409, admin, undefined, 'DELETE')
+  await api(path, 200, admin, { ...event, price: 30, seats: 0 }, 'PUT')
+  const list = await api('bookings/me', 200, owner)
+  assert.equal(list.length, 2)
+  assert.equal(list.find((b: { id: number }) => b.id === booking.id).totalPrice, 39.9)
+  assert.deepEqual(await api('bookings/me', 200, admin), [])
+  const cancel = 'bookings/' + booking.id + '/cancel'
+  await api(cancel, 403, admin, {})
+  assert.equal((await api(cancel, 200, owner, {})).status, 'cancelled')
+  await api(cancel, 409, owner, {})
+  assert.equal(await stock(), 2)
+  const past = await create('OLD', '2029-01-01T00:00:00Z')
+  await api('events/' + past.id + '/book', 409, owner, { tickets: 1 })
+  const soon = await create('SOON', new Date(time + 1000).toISOString())
+  const b = await api('events/' + soon.id + '/book', 201, owner, { tickets: 1 })
+  time += 1000
+  await api('bookings/' + b.id + '/cancel', 409, owner, {})
+  await api('events/' + soon.id + '/book', 409, owner, { tickets: 1 })
+  time += 86400000
+  await api('bookings/me', 401, owner)
 })
