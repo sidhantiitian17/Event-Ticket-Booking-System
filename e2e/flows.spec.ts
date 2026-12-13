@@ -124,7 +124,7 @@ test('configured Google button obtains a credential and opens Discover', async (
   await p.getByRole('button', { name: 'Open profile' }).click({ timeout: 2000 })
   const profile = p.getByRole('dialog', { name: 'My profile' })
   await expect(profile).toContainText('Test Buyer')
-  await expect(profile).toContainText('Not provided')
+  await expect(profile).toContainText('All cities')
   await expect(profile).not.toContainText('test-session')
 })
 
@@ -282,6 +282,14 @@ test('mobile profile opens from the initial, survives reload and closes without 
   await expect(profile).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(avatar).toBeFocused()
+  await page.getByRole('button', { name: 'Change city: All cities' }).click()
+  await page.getByLabel('City name').fill('Delhi')
+  await page.getByRole('button', { name: 'Apply city' }).click()
+  await expect(page.getByRole('button', { name: 'Change city: Delhi' })).toBeVisible()
+  await avatar.click()
+  await expect(profile).toContainText('Delhi', { timeout: 1500 })
+  await expect(profile).toContainText('Home city')
+  await expect(profile).toContainText('Raipur')
 })
 
 test('mobile city preference ranks local events first and All cities restores date order', async ({
@@ -361,4 +369,26 @@ test('Skip after denied location is remembered without requesting permission on 
   await page.reload()
   await page.locator('article').first().waitFor()
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1200 })
+})
+
+test('profile follows Delhi in the header without a signup city and updates after switching', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  await enter(page, false, true)
+  for (const city of ['Delhi', 'Mumbai', 'All cities']) {
+    await page
+      .getByRole('dialog', { name: 'Select your city' })
+      .getByRole('button', { name: city, exact: true })
+      .click()
+    await expect(page.getByRole('button', { name: 'Change city: ' + city })).toBeVisible()
+    if (city === 'Delhi') await page.reload()
+    await page.getByRole('button', { name: 'Open profile' }).click()
+    const profile = page.getByRole('dialog', { name: 'My profile' })
+    await expect(profile.getByText(city, { exact: true })).toBeVisible({ timeout: 1500 })
+    await expect(profile).not.toContainText('Not provided')
+    await profile.getByLabel('Close profile').click()
+    if (city !== 'All cities')
+      await page.getByRole('button', { name: 'Change city: ' + city }).click()
+  }
 })
