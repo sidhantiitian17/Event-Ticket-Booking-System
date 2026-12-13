@@ -34,3 +34,48 @@ test('durability failure never returns a successful registration', async () => {
     rmSync(root, { recursive: true })
   }
 })
+
+import { cloud, type Store } from '../server/cloud.ts'
+import express from 'express'
+test('independent cloud requests restore sessions and committed tickets', async () => {
+  let state: Awaited<ReturnType<Store['read']>> = null
+  const handler = cloud({
+    async read() {
+      return state
+    },
+    async write(bytes, etag) {
+      if (state?.etag !== etag) throw Object.assign(new Error('conflict'), { status: 409 })
+      state = { bytes, etag: crypto.randomUUID() }
+    },
+  })
+  const s = express().use(handler).listen(0, '127.0.0.1')
+  try {
+    await once(s, 'listening')
+    const addr = s.address()
+    assert(addr && typeof addr === 'object')
+    const url = 'http://127.0.0.1:' + addr.port + '/api/'
+    const user = await fetch(url + 'auth/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'smoke@example.org', password: 'test-cloud-123' }),
+    })
+    assert.equal(user.status, 201)
+    const headers = {
+      authorization: 'Bearer ' + (await user.json()).token,
+      'content-type': 'application/json',
+    }
+    const list = await fetch(url + 'events', { headers })
+    const event = (await list.json())[0]
+    const booking = await fetch(url + 'events/' + event.id + '/book', {
+      headers,
+      method: 'POST',
+      body: JSON.stringify({ tickets: 1 }),
+    })
+    assert.equal(booking.status, 201)
+    const receipt = await booking.json()
+    const history = await fetch(url + 'bookings/me', { headers })
+    assert.equal((await history.json())[0].id, receipt.id)
+  } finally {
+    s.close()
+  }
+})

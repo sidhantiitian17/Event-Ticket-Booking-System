@@ -82,3 +82,15 @@ AI accelerated the feedback cycle by running HTTP and browser scenarios against 
 ## Credits
 
 Photos are from Unsplash. The filenames in public preserve the original photo identifiers. Each source URL is https://images.unsplash.com/photo- followed by the file stem. Space Grotesk and Anton are distributed through Fontsource. Icons are from Lucide. Event details are fictional sample data.
+
+## Hosted assessment
+
+[Open Encore](https://encore-tickets-ps.vercel.app) · [GitHub Actions](https://github.com/sidhantiitian17/Event-Ticket-Booking-System/actions)
+
+Create a buyer account with test data. Events are fictional and no payments are taken. The organizer credentials are held privately in the production environment.
+
+GitHub Actions runs the API tests, production build and Chromium journeys on pushes and pull requests. Vercel independently deploys main after its API tests and production build pass. Browser CI runs in parallel and does not gate promotion.
+
+Vercel runs the Express API through api/index.ts on Node 24. Each request reads a private SQLite snapshot from Vercel Blob without CDN caching. Writes close the database to checkpoint the WAL and use the previous ETag as a precondition before acknowledging success. Concurrent updates may return a conflict. Refresh inventory before retrying. An unavailable store returns an error rather than a successful receipt. Preview and production use separate object names. Keep BLOB_READ_WRITE_TOKEN private and do not run untrusted previews with production credentials.
+
+This whole-file strategy is intended for small assessment traffic. For high volume, move to a managed transactional database. Before schema changes back up the private object. On a failed release restore the last compatible Vercel deployment, check /api/health and verify a receipt before taking new bookings. Code rollback does not roll back stored data.

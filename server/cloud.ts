@@ -24,8 +24,8 @@ export function cloud(store: Store): RequestHandler {
       if (previous) writeFileSync(dbPath, previous.bytes, { mode: 0o600 })
       const { app, save, close } = createApp({
         dbPath,
-        adminEmail: previous ? undefined : process.env.ADMIN_EMAIL,
-        adminPassword: previous ? undefined : process.env.ADMIN_PASSWORD,
+        adminEmail: process.env.ADMIN_EMAIL,
+        adminPassword: process.env.ADMIN_PASSWORD,
         persist: async () => {
           // Closing checkpoints the WAL before the compare-and-swap.
           close()

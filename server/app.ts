@@ -30,7 +30,11 @@ export function createApp({
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,password TEXT,role TEXT);
  CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,userId INTEGER REFERENCES users,expires INTEGER);`)
-  if (adminEmail && adminPassword) {
+  if (
+    adminEmail &&
+    adminPassword &&
+    !db.prepare('SELECT 1 FROM users WHERE email=?').get(adminEmail.trim().toLowerCase())
+  ) {
     const admin = credentials.parse({ email: adminEmail, password: adminPassword })
     db.prepare("INSERT OR IGNORE INTO users(email,password,role) VALUES (?,?,'admin')").run(
       admin.email,
