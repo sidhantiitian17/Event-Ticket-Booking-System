@@ -251,3 +251,28 @@ test('stale price never consumes seats or issues a receipt, current price can be
   const receipt = await api(path, 201, token, { tickets: 2, expectedPrice: 250.25 })
   assert.equal(receipt.totalPrice, 500.5)
 })
+
+test('archive only after final cancellation and preserve receipts', async () => {
+  const admin = await login(adminEmail)
+  const { token } = await api('auth/register', 201, '', {
+    email: 'archive@example.org',
+    password,
+  })
+  const input = { ...show, code: 'ARCHIVE' }
+  const event = await api('events', 201, admin, input)
+  const path = 'events/' + event.id
+  const first = await api(path + '/book', 201, token, { tickets: 1 })
+  const last = await api(path + '/book', 201, token, { tickets: 1 })
+  await api('bookings/' + first.id + '/cancel', 200, token, {})
+  await api(path, 409, admin, undefined, 'DELETE')
+  await api('bookings/' + last.id + '/cancel', 200, token, {})
+  const history = await api('bookings/me', 200, token)
+  await api(path, 204, admin, undefined, 'DELETE')
+  assert.deepEqual(await api('events/search?q=ARCHIVE', 200, token), [])
+  assert.deepEqual(await api('bookings/me', 200, token), history)
+  await api(path + '/book', 404, token, { tickets: 1 })
+  await api(path + '/add-seats', 404, admin, { seats: 1 })
+  await api(path, 404, admin, input, 'PUT')
+  await api(path, 404, admin, undefined, 'DELETE')
+  await api('events', 409, admin, input)
+})
