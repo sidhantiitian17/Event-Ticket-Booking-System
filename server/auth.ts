@@ -12,6 +12,7 @@ type Account = {
   password: string | null
   name: string | null
   city: string | null
+  discoveryCity: string | null
 }
 const emailSchema = z.string().trim().toLowerCase().email().max(254)
 const credentials = z.object({ email: emailSchema, password: z.string().min(8).max(128) })
@@ -36,7 +37,7 @@ export function authentication(
  CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,userId INTEGER REFERENCES users,expires INTEGER);`)
   // Keep existing passwords, sessions and foreign keys intact on upgrade.
   const columns = db.prepare('PRAGMA table_info(users)').all()
-  for (const column of ['name', 'city', 'googleSubject']) {
+  for (const column of ['name', 'city', 'googleSubject', 'discoveryCity']) {
     if (!columns.some((c) => c.name === column))
       db.exec('ALTER TABLE users ADD COLUMN ' + column + ' TEXT')
   }
@@ -94,6 +95,7 @@ export function authentication(
       email: account.email,
       name: account.name,
       city: account.city,
+      discoveryCity: account.discoveryCity,
     })
   }
   api.get('/auth/config', (_req, res) => {
@@ -132,6 +134,12 @@ export function authentication(
     if (!user) fail(401, 'Sign in again to continue')
     res.locals.user = user
     next()
+  })
+  // NULL means no decision yet. An empty city explicitly keeps the full chronological list.
+  api.put('/me/discovery-city', (req, res) => {
+    const { city } = z.strictObject({ city: z.string().trim().max(80) }).parse(req.body)
+    db.prepare('UPDATE users SET discoveryCity=? WHERE id=?').run(city, res.locals.user.id)
+    res.json({ discoveryCity: city })
   })
   const admin: RequestHandler = (_req, res, next) => {
     if (res.locals.user.role !== 'admin') fail(403, 'Admin access required')
