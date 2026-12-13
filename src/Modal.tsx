@@ -1,3 +1,4 @@
+import {availability} from './lib'
 import { useState, type ReactNode } from 'react'
 import { X, Minus, Plus } from 'lucide-react'
 import { money, when, photo, request, type Show, type Receipt } from './lib'
@@ -70,13 +71,14 @@ export function Modal({
       >
         <img src={photo(show)} className="w-full h-36 object-cover rounded-xl" alt="" />
         <div>
-          <h3>{show.name}</h3>
+          <h3>{show.name}</h3><small>{show.category} · {show.code} · ID {show.id}</small>
           <p>
             {when(show.date)}
             <br />
             {show.venue}
           </p>
         </div>
+        <div className="stock" aria-live="polite"><b>{availability(show.seats)}</b><span>{show.seats-qty} left after booking</span></div>
         <div className="spread">
           <span>Tickets · {money(show.price)} each</span>
           <div className="flex gap-3 items-center">

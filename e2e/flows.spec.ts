@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 async function enter(p: Page, admin = false) {
   await p.goto('/')
   if (!admin) await p.getByText('Create account', { exact: true }).first().click()
+  if(!admin)await p.getByLabel('Full name').fill('Riya Sen')
   await p
     .getByLabel('Email')
     .fill(admin ? 'admin@example.org' : 'test' + Date.now() + '@example.org')

@@ -1,3 +1,4 @@
+import {GoogleLogin} from './GoogleLogin'
 import { useState, type ReactNode } from 'react'
 import { categories, request, type Session, type Show } from './lib'
 import { ArrowUpRight, AudioLines } from 'lucide-react'
@@ -73,6 +74,8 @@ export function Auth({ enter }: { enter: (s: Session) => void }) {
               )
             }
           >
+            {join&&<><label>Full name<input name="name" autoComplete="name" placeholder="Your name" maxLength={100} required/></label>
+            <label>City (optional)<input name="city" autoComplete="address-level2" placeholder="Your city" maxLength={80}/></label></>}
             <label>
               Email
               <input
@@ -96,6 +99,7 @@ export function Auth({ enter }: { enter: (s: Session) => void }) {
               />
             </label>
           </Submit>
+          <GoogleLogin enter={enter}/>
           <footer>
             {join ? 'Already a member?' : 'New to Encore?'}{' '}
             <button onClick={() => setJoin(!join)}>{join ? 'Sign in' : 'Create account'}</button>

@@ -414,3 +414,13 @@ dialog button:not(.accent) {
     transition: none !important;
   }
 }
+.seat-summary, .results-line,.stock {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:550;font-size:14px;margin-top:10px}
+.seat-summary svg,.stock b{color:var(--lime)}
+.reference{margin-top:6px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.card .unit{font-size:14px;font-weight:400}
+.results-line{margin-top:18px}
+.results-line span{font-size:13px;border-radius:6px;background:#282a25;padding:4px 9px}
+.stock{margin:0;padding:12px 14px;border-radius:10px;background:#282b21;justify-content:space-between}
+.stock span{color:#d1d4c9;font-size:13px}
+.search-help{margin:-6px 0 16px;font-size:14px}
+.google-login:not(:empty){display:flex;justify-content:center;margin-top:16px}
