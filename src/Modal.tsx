@@ -129,7 +129,7 @@ export function Modal({
     >
       <div className="spread mb-5">
         <h3>{action.kind}</h3>
-        <button aria-label="Close" onClick={close}>
+        <button type="button" aria-label="Close" onClick={close}>
           <X />
         </button>
       </div>

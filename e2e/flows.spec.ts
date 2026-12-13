@@ -219,4 +219,7 @@ test('login, registration, discovery, checkout and history meet automated WCAG c
   await page.getByRole('button', { name: 'Confirm booking' }).click()
   await page.locator('.pass').first().waitFor()
   await check()
+  await page.getByRole('button', { name: 'Cancel booking' }).click()
+  await page.getByRole('button', { name: 'Confirm cancellation' }).click()
+  await expect(page.getByText('cancelled', { exact: true })).toBeVisible()
 })

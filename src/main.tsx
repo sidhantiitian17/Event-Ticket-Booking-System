@@ -1,3 +1,4 @@
+import { BookingHistory, EventGrid } from './EventLists'
 import { useShowtime } from './useShowtime'
 import { Plus, Armchair } from 'lucide-react'
 import { Modal, type Action } from './Modal'
@@ -10,7 +11,6 @@ import {
   SlidersHorizontal,
   X,
   LogOut,
-  Ticket,
   CalendarDays,
 } from 'lucide-react'
 import {
@@ -45,18 +45,20 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
   const history = page === 'My bookings',
     manage = page === 'Manage'
   const filtered = Object.values(filters).some(Boolean)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rev explicitly invalidates the request on edits and inventory polls.
   useEffect(() => {
+    // Each revision invalidates outstanding requests, including a background refresh.
     let active = true
     const timer = setTimeout(async () => {
       setError('')
       setLoading(true)
-      const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v))
+      const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v))
       try {
-        if (history) {
+        if (page === 'My bookings') {
           const data = await request<Receipt[]>('bookings/me')
           if (active) setTickets(data)
         } else {
-          const data = await request<Show[]>(filtered ? 'events/search?' + qs : 'events')
+          const data = await request<Show[]>(filtered ? 'events/search?' + query : 'events')
           if (active) setEvents(data)
         }
       } catch (e) {
@@ -69,7 +71,7 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
       active = false
       clearTimeout(timer)
     }
-  }, [page, filters, rev])
+  }, [page, filters, filtered, rev])
   useEffect(() => {
     const id = setInterval(() => refresh((n) => n + 1), 30000)
     return () => clearInterval(id)
@@ -92,6 +94,7 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
             {['Discover', 'My bookings', ...(session.role === 'admin' ? ['Manage'] : [])].map(
               (item) => (
                 <button
+                  type="button"
                   key={item}
                   aria-current={page === item ? 'page' : undefined}
                   onClick={() => navigate(item)}
@@ -108,7 +111,7 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
             >
               {(session.name || session.email)[0].toUpperCase()}
             </b>
-            <button aria-label="Sign out" title="Sign out" onClick={leave}>
+            <button type="button" aria-label="Sign out" title="Sign out" onClick={leave}>
               <LogOut size={19} />
             </button>
           </div>
@@ -143,7 +146,7 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
               <Armchair size={17} />
               {availability(featured.seats)} <span>·</span> {money(featured.price)} per ticket
             </div>
-            <button className="accent" onClick={() => book(featured)}>
+            <button type="button" className="accent" onClick={() => book(featured)}>
               Book tickets <ArrowUpRight size={19} />
             </button>
           </section>
@@ -151,7 +154,11 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
         <div className="toolbar spread">
           <h2>{history ? page : manage ? 'Manage events' : 'Upcoming events'}</h2>
           {manage && (
-            <button className="accent" onClick={() => setModal({ kind: 'New event' })}>
+            <button
+              type="button"
+              className="accent"
+              onClick={() => setModal({ kind: 'New event' })}
+            >
               <Plus />
               New event
             </button>
@@ -169,6 +176,7 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
                 />
               </label>
               <button
+                type="button"
                 className="outline-btn"
                 aria-expanded={expanded}
                 onClick={() => expand(!expanded)}
@@ -188,6 +196,7 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
             <div className="chips flex gap-2 flex-wrap">
               {['', ...categories].map((c) => (
                 <button
+                  type="button"
                   key={c}
                   aria-pressed={filters.category === c}
                   onClick={() => setFilters({ ...filters, category: c })}
@@ -196,7 +205,7 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
                 </button>
               ))}
               {filtered && (
-                <button onClick={() => setFilters(blank)}>
+                <button type="button" onClick={() => setFilters(blank)}>
                   Clear all <X size={14} />
                 </button>
               )}
@@ -207,15 +216,15 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
                   {events.length} {events.length === 1 ? 'event' : 'events'} found
                 </b>
                 {[
-                  filters.venue,
+                  filters.venue && 'Venue ' + filters.venue,
                   filters.from && 'From ' + filters.from,
                   filters.to && 'Through ' + filters.to,
                   filters.minPrice && 'Min ₹' + filters.minPrice,
                   filters.maxPrice && 'Max ₹' + filters.maxPrice,
                 ]
                   .filter(Boolean)
-                  .map((v, i) => (
-                    <span key={i}>{v}</span>
+                  .map((v) => (
+                    <span key={v}>{v}</span>
                   ))}
               </div>
             )}
@@ -252,101 +261,9 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
             Loading…
           </p>
         ) : history ? (
-          <div className="grid gap-4">
-            {tickets.length === 0 && <p>No bookings yet. Choose a show in Discover.</p>}
-            {tickets.map((t) => (
-              <article className="pass" key={t.id}>
-                <Ticket />
-                <div>
-                  <p>
-                    #{t.id} · {t.code}
-                  </p>
-                  <h3>{t.name}</h3>
-                  <p>
-                    {when(t.date)} · {t.venue}
-                  </p>
-                  <small>Booked {when(t.bookedAt)}</small>
-                </div>
-                <div>
-                  <b>
-                    {t.tickets} {t.tickets === 1 ? 'ticket' : 'tickets'}
-                  </b>
-                  <p>{money(t.totalPrice)}</p>
-                  <span className="status">{t.status}</span>
-                </div>
-                {t.status === 'confirmed' && !started(t.date) && (
-                  <button
-                    className="outline-btn"
-                    onClick={() => setModal({ kind: 'Cancel booking', receipt: t })}
-                  >
-                    Cancel booking
-                  </button>
-                )}
-              </article>
-            ))}
-          </div>
+          <BookingHistory tickets={tickets} setModal={setModal} />
         ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10 mt-6">
-            {!events.length && <p>No upcoming events found.</p>}
-            {events.map((s) => (
-              <article className="card" key={s.id}>
-                <figure>
-                  <img src={photo(s)} alt="" />
-                  <span>{s.category}</span>
-                </figure>
-                <time>{when(s.date)}</time>
-                <h3>{s.name}</h3>
-                <p className="flex gap-1 items-center">
-                  <MapPin size={16} />
-                  {s.venue}
-                </p>
-                {!manage && (
-                  <>
-                    <div className="seat-summary">
-                      <Armchair size={17} />
-                      {availability(s.seats)}
-                    </div>
-                    <div className="reference">
-                      {s.code} · ID {s.id}
-                    </div>
-                  </>
-                )}
-                <div className="spread mt-4">
-                  <b>
-                    {money(s.price)}
-                    {!manage && <small className="unit"> / ticket</small>}
-                  </b>
-                  {manage ? (
-                    <small>
-                      {s.seats} seats · {s.code}
-                    </small>
-                  ) : (
-                    <button
-                      className="outline-btn"
-                      disabled={!s.seats || started(s.date)}
-                      onClick={() => book(s)}
-                    >
-                      {started(s.date) ? 'Started' : s.seats ? 'Book' : 'Sold out'}
-                      <ArrowUpRight size={16} />
-                    </button>
-                  )}
-                </div>
-                {manage && (
-                  <div className="flex flex-wrap gap-2 mt-3">
-                    {(['Edit event', 'Add seats', 'Delete event'] as const).map((kind) => (
-                      <button
-                        className="outline-btn"
-                        key={kind}
-                        onClick={() => setModal({ kind, show: s })}
-                      >
-                        {kind.replace(' event', '')}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
+          <EventGrid events={events} manage={manage} setModal={setModal} book={book} />
         )}
       </main>
       {modal && (

@@ -123,7 +123,9 @@ export function Auth({ enter }: { enter: (s: Session) => void }) {
           <GoogleLogin enter={enter} />
           <footer>
             {join ? 'Already a member?' : 'New to Encore?'}{' '}
-            <button onClick={() => setJoin(!join)}>{join ? 'Sign in' : 'Create account'}</button>
+            <button type="button" onClick={() => setJoin(!join)}>
+              {join ? 'Sign in' : 'Create account'}
+            </button>
           </footer>
         </div>
       </aside>

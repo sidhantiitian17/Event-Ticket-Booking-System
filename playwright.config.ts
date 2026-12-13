@@ -1,33 +1,36 @@
 import { defineConfig } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-const url = 'http://127.0.0.1:4318'
+const engines: ('chromium' | 'firefox' | 'webkit')[] =
+  process.env.ALL_BROWSERS === '1' ? ['chromium', 'firefox', 'webkit'] : ['chromium']
+const origins = engines.map((browserName, index) => ({
+  browserName,
+  port: String(4318 + index),
+  baseURL: 'http://127.0.0.1:' + (4318 + index),
+}))
 export default defineConfig({
   testDir: 'e2e',
   workers: 1,
   timeout: 30000,
-  use: { baseURL: url },
-  projects: [
-    {
-      name: 'chromium',
-      use: { browserName: 'chromium', launchOptions: { executablePath: process.env.CHROMIUM } },
+  projects: origins.map(({ browserName, baseURL }) => ({
+    name: browserName,
+    use: {
+      baseURL,
+      browserName,
+      launchOptions: browserName === 'chromium' ? { executablePath: process.env.CHROMIUM } : {},
     },
-    ...(process.env.ALL_BROWSERS === '1'
-      ? [
-          { name: 'firefox', use: { browserName: 'firefox' as const } },
-          { name: 'webkit', use: { browserName: 'webkit' as const } },
-        ]
-      : []),
-  ],
-  webServer: {
+  })),
+  webServer: origins.map(({ port, baseURL }) => ({
     command: 'node server/index.ts',
     env: {
-      PORT: '4318',
+      PORT: port,
+      HOST: '127.0.0.1',
       DB_PATH: './test-' + randomUUID() + '.db',
       ADMIN_EMAIL: 'admin@example.org',
       ADMIN_PASSWORD: 'test-pass-987',
+      GOOGLE_CLIENT_ID: '',
       DEMO: '1',
     },
-    url,
+    url: baseURL,
     timeout: 12000,
-  },
+  })),
 })
