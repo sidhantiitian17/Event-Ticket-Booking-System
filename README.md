@@ -55,11 +55,13 @@ All routes below use the /api prefix. JSON errors include an error field. Except
 | GET | /events/search | Combine q, name, venue, category, from, to, minPrice, maxPrice |
 | POST | /events | Admin creates an event |
 | PUT | /events/:id | Admin replaces details. Send expectedSeats for stale edit detection |
-| DELETE | /events/:id | Admin removes a show with no booking history |
+| DELETE | /events/:id | Admin removes a show with no confirmed tickets |
 | POST | /events/:id/add-seats | Admin supplies a positive integer seats |
-| POST | /events/:id/book | Buyer supplies a positive integer tickets |
+| POST | /events/:id/book | Buyer supplies a positive integer tickets and optionally expectedPrice in INR per ticket |
 | GET | /bookings/me | Own receipts, most recent first |
 | POST | /bookings/:id/cancel | Owner only, once, before start |
+
+Checkout refreshes stock every 10 seconds and on window focus. The browser sends the displayed unit price with the quantity. A mismatch returns 409 before stock changes. Review and accept the new price, then confirm the booking. If an event leaves the current search results, close checkout and search again.
 
 Example event payload
 
@@ -69,7 +71,7 @@ Example event payload
 
 Send ISO timestamps with a timezone. Search dates are inclusive YYYY-MM-DD calendar days in India. Prices are INR. The API stores integer paise and calculates the booking total inside the same write transaction that decrements stock. No card processing or assigned seating is simulated.
 
-A BEGIN IMMEDIATE transaction serializes competing writes before checking availability. Cancellation checks ownership, status and showtime inside the lock before restoring seats. Unique event codes are normalized to uppercase. Historical bookings retain original totals and refer to the current event details. Events with bookings are protected from deletion to preserve receipts. The authenticated listing excludes past events.
+A BEGIN IMMEDIATE transaction serializes competing writes before checking availability. Cancellation checks ownership, status and showtime inside the lock before restoring seats. Unique event codes are normalized to uppercase. Historical bookings retain original totals and refer to the current event details. Confirmed bookings block removal. After all cancellations, deletion archives the event and reserves its code so receipts remain accessible. Unbooked events are deleted. The authenticated listing excludes past events.
 
 ## Local discovery
 
@@ -134,7 +136,7 @@ GitHub Actions runs the API tests, production build and Chromium journeys on pus
 
 Vercel runs the Express API through api/index.ts on Node 24. Each request reads a private SQLite snapshot from Vercel Blob without CDN caching. Writes close the database to checkpoint the WAL and use the previous ETag as a precondition before acknowledging success. Concurrent updates may return a conflict. Refresh inventory before retrying. An unavailable store returns an error rather than a successful receipt. Preview and production use separate object names. Keep BLOB_READ_WRITE_TOKEN private and do not run untrusted previews with production credentials.
 
-This whole-file strategy is intended for small assessment traffic. For high volume, move to a managed transactional database. Before schema changes back up the private object. On a failed release restore the last compatible Vercel deployment, check /api/health and verify a receipt before taking new bookings. Code rollback does not roll back stored data.
+This whole-file strategy is intended for small assessment traffic. For high volume, move to a managed transactional database. Before schema changes back up the private object. This version adds an archived flag with a default of zero on first open. After the first archive, use only archive-aware builds for rollback. Older builds would list archived events again. On a failed release restore the last compatible Vercel deployment, check /api/health and verify a receipt before taking new bookings. Code rollback does not roll back stored data.
 
 ## Discovery and identity
 
