@@ -50,6 +50,7 @@ All routes below use the /api prefix. JSON errors include an error field. Except
 |---|---|---|
 | POST | /auth/register | email, password, optional name and city. Always registers a buyer |
 | POST | /auth/login | email and password. Returns token, role and email |
+| PUT | /me/discovery-city | Save a city for the current account. An empty string restores chronological order. |
 | GET | /events | Upcoming shows, earliest first |
 | GET | /events/search | Combine q, name, venue, category, from, to, minPrice, maxPrice |
 | POST | /events | Admin creates an event |
@@ -69,6 +70,16 @@ Example event payload
 Send ISO timestamps with a timezone. Search dates are inclusive YYYY-MM-DD calendar days in India. Prices are INR. The API stores integer paise and calculates the booking total inside the same write transaction that decrements stock. No card processing or assigned seating is simulated.
 
 A BEGIN IMMEDIATE transaction serializes competing writes before checking availability. Cancellation checks ownership, status and showtime inside the lock before restoring seats. Unique event codes are normalized to uppercase. Historical bookings retain original totals and refer to the current event details. Events with bookings are protected from deletion to preserve receipts. The authenticated listing excludes past events.
+
+## Local discovery
+
+On first sign-in, choose a suggested city, type one, or skip. The header selector remains available. The choice is separate from the home city on the profile and follows the account on subsequent logins. Skip and All cities both restore the usual date order. A failed save can be skipped for the current session.
+
+Discover prioritizes matches without hiding other results. The organizer should enter venues as **Venue, City**. The last comma-separated field is matched case-insensitively with aliases for Bangalore, Gurgaon and New Delhi. This is city-based ordering, not distance sorting. Bookings and Manage retain their normal order.
+
+Only **Use my current location** requests one browser position. A separately loaded index of Indian places suggests a name within about 30 km. The name can be corrected before saving. Only the confirmed city is sent to Encore. Denied permission and unavailable matches leave manual selection available.
+
+<img src="docs/city.png" width="320" alt="Optional city selection with manual entry and location detection">
 
 ## Screens
 
@@ -93,6 +104,8 @@ AI accelerated the feedback cycle by running HTTP and browser scenarios against 
 I also used Codex to check the implementation against the assessment. A browser clock test exposed a gap that backend tests missed. During review, I learned why the UI needs a deadline independent of inventory polling and why multiple browser engines need separate test data.
 
 ## Credits
+
+The optional lookup uses the [GeoNames Gazetteer](https://www.geonames.org/) via [cities.json](https://www.npmjs.com/package/cities.json) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The build selects Indian entries and keeps only names and numeric coordinates. Display suggestions normalize diacritics.
 
 Photos are from Unsplash. The filenames in public preserve the original photo identifiers. Each source URL is https://images.unsplash.com/photo- followed by the file stem. Space Grotesk and Anton are distributed through Fontsource. Icons are from Lucide. Event details are fictional sample data.
 

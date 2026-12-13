@@ -5,9 +5,9 @@ Test environment: Linux x86-64, Node 24.24.0, SQLite files, Playwright 1.66.0. R
 | Command | Observed result |
 |---|---|
 | npm run lint | Biome error check and Prettier passed |
-| npm test | 15 passed including the deployment contract, 0 failed, 0 skipped |
+| npm test | 16 passed including the deployment contract, 0 failed, 0 skipped |
 | npm run build | TypeScript and Vite passed. Lucide emitted a nonblocking module directive warning |
-| npm run verify:browser | 10/10 on the deployment Chromium binary |
+| npm run verify:browser | 14/14 on the deployment Chromium binary |
 | ALL_BROWSERS=1 npm run e2e (application revision 72f4105) | Chromium 9/9, Firefox 9/9, WebKit 9/9 |
 | node scripts/benchmark.ts | All search responses contained the expected two events |
 
@@ -27,9 +27,10 @@ The previous Vercel command ended after the production build. The regression tes
 | Persistence | cloud.test.ts checks recovery across independent requests, failed reads and writes and safe errors with a test store |
 | Identity | identity.test.ts uses locally generated RSA signatures and real verification code. Wrong key, audience, issuer, expiry, unverified email and empty subject are rejected. Browser credential delivery is simulated |
 | Customer and admin | flows.spec.ts covers registration, search, booking, reload, cancellation, mobile event creation, replenishment, edits and deletion, sold-out state and sign-out |
+| City selection | Account isolation, preference persistence and profile independence. Chromium checks Pune-first sorting, all six results, reset, reload, a simulated GPS position, denial, manual city entry, no local events and Skip after denial. |
 | Profile | The initial opens a read-only dialog. Chromium checks buyer details after reload, long emails at 360px, preserved search, keyboard focus, admin accounts and a simulated Google session without a city. |
 | Time boundary | Both open dialogs retained confirm controls before the fix. After advancing the browser clock across showtime both controls disappear. The event card disables booking, the featured action disappears and cancellation is withdrawn |
-| Accessibility | Axe WCAG A/AA tags through 2.1 on login, registration, discovery, profile, checkout and booking history. No reported violations in these checks. Manual assistive technology review remains open |
+| Accessibility | Axe WCAG A/AA tags through 2.1 on login, registration, city picker, discovery, profile, checkout and booking history. No reported violations in these checks. Manual assistive technology review remains open |
 
 The first combined run exposed shared test inventory. The second and third engines saw 81 and 80 seats instead of 82. Each browser now uses its own database and the accessibility journey cancels its reservation. All original stock assertions remain in place.
 
@@ -44,14 +45,14 @@ Node measures imported application modules. Bootstrap files server/index.ts and 
 ℹ -------------------------------------------------------------
 ℹ server       |        |          |         |
 ℹ  app.ts      | 100.00 |    80.00 |   87.50 |
-ℹ  auth.ts     | 100.00 |    97.50 |  100.00 |
+ℹ  auth.ts     | 100.00 |    97.56 |  100.00 |
 ℹ  bookings.ts | 100.00 |   100.00 |  100.00 |
 ℹ  catalog.ts  | 100.00 |    97.83 |  100.00 |
 ℹ  cloud.ts    | 100.00 |   100.00 |  100.00 |
 ℹ  google.ts   | 100.00 |   100.00 |  100.00 |
 ℹ  seed.ts     | 100.00 |   100.00 |  100.00 |
 ℹ -------------------------------------------------------------
-ℹ all files    | 100.00 |    95.92 |   97.73 |
+ℹ all files    | 100.00 |    95.95 |   97.78 |
 ℹ -------------------------------------------------------------
 ℹ end of coverage report
 ```
