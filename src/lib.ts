@@ -76,7 +76,7 @@ export function availability(seats: number) {
   return seats === 1 ? '1 seat available' : seats + ' seats available'
 }
 
-export function venueCity(venue: string) {
+function venueCity(venue: string) {
   return venue.split(',').at(-1)?.trim() ?? ''
 }
 export function sameCity(venue: string, city: string) {
@@ -88,4 +88,16 @@ export function sameCity(venue: string, city: string) {
       .replace(/^new delhi$/, 'delhi')
       .replace(/^gurgaon$/, 'gurugram')
   return normalize(venueCity(venue)) === normalize(city)
+}
+
+// The existing event contract stores a single venue string, e.g. "Echo Arena, Pune".
+export function suggestedCities(events: Show[]) {
+  const options = new Set<string>()
+  for (const { venue } of events) {
+    if (!venue.includes(',')) continue
+    const city = venueCity(venue)
+    if (city && city.length <= 80) options.add(city)
+    if (options.size === 6) break
+  }
+  return [...options]
 }

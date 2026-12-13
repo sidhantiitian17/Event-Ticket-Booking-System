@@ -159,7 +159,7 @@ export function EventForm({ show, done }: { show?: Show; done: () => void }) {
       </label>
       <label>
         Venue
-        <input name="venue" required defaultValue={show?.venue} />
+        <input name="venue" placeholder="Venue, City" required defaultValue={show?.venue} />
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label>

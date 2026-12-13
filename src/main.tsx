@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import {
   money,
-  venueCity,
+  suggestedCities,
   sameCity,
   when,
   started,
@@ -74,17 +74,7 @@ function Explorer({
           const data = await request<Show[]>(filtered ? 'events/search?' + query : 'events')
           if (active) {
             setEvents(data)
-            if (!filtered)
-              setCityOptions(
-                [
-                  ...new Set(
-                    data
-                      .filter((show) => show.venue.includes(','))
-                      .map((show) => venueCity(show.venue))
-                      .filter((city) => city && city.length <= 80),
-                  ),
-                ].slice(0, 6),
-              )
+            if (!filtered) setCityOptions(suggestedCities(data))
           }
         }
       } catch (e) {

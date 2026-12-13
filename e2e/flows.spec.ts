@@ -9,7 +9,10 @@ async function enter(p: Page, admin = false, chooseCity = false) {
   await p.getByLabel('Password').fill('test-pass-987')
   await p.locator('form button[type=submit]').click()
   if (chooseCity) return
-  await p.getByRole('button', { name: 'Skip', exact: true }).click()
+  await p.locator('header').waitFor()
+  // The shared organizer may have already saved a preference during a repeated suite.
+  if (!admin || (await p.getByRole('dialog', { name: 'Select your city' }).isVisible()))
+    await p.getByRole('button', { name: 'Skip', exact: true }).click()
   await expect(p.getByRole('dialog', { name: 'Select your city' })).toHaveCount(0)
   await expect(p.getByText('Upcoming events', { exact: true })).toBeVisible()
 }
