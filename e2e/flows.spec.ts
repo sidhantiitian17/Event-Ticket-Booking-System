@@ -8,6 +8,8 @@ async function enter(p: Page, admin = false, chooseCity = false) {
     .fill(admin ? 'admin@example.org' : 'test' + Date.now() + '@example.org')
   await p.getByLabel('Password').fill('test-pass-987')
   await p.locator('form button[type=submit]').click()
+  if (chooseCity) return
+  await p.getByRole('button', { name: 'Skip', exact: true }).click()
   await expect(p.getByText('Upcoming events', { exact: true })).toBeVisible()
 }
 test('register, filter, reserve two tickets, reload and cancel', async ({ page: p }) => {
@@ -110,6 +112,10 @@ test('configured Google button obtains a credential and opens Discover', async (
   await p.route('**/api/events', (route) => route.fulfill({ json: [] }))
   await p.goto('/')
   await p.getByText('Continue with Google').click()
+  await p.route('**/api/me/discovery-city', (route) =>
+    route.fulfill({ json: { discoveryCity: '' } }),
+  )
+  await p.getByRole('button', { name: 'Skip' }).click()
   await expect(p.getByText('Upcoming events')).toBeVisible()
   await p.getByRole('button', { name: 'Open profile' }).click({ timeout: 2000 })
   const profile = p.getByRole('dialog', { name: 'My profile' })
@@ -221,7 +227,10 @@ test('login, registration, discovery, checkout and history meet automated WCAG c
   await check()
   await page.getByText('Create account', { exact: true }).first().click()
   await check()
-  await enter(page)
+  await enter(page, false, true)
+  await page.getByRole('button', { name: 'Skip' }).waitFor()
+  await check()
+  await page.getByRole('button', { name: 'Skip' }).click()
   await page.locator('article').first().waitFor()
   await check()
   await page.getByRole('button', { name: 'Open profile' }).click()
@@ -249,6 +258,8 @@ test('mobile profile opens from the initial, survives reload and closes without 
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill('test-pass-987')
   await page.locator('form button[type=submit]').click()
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.locator('header').waitFor()
   await page.reload()
   await page.getByLabel('Search events').fill('Afterglow')

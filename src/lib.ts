@@ -1,4 +1,5 @@
 export type Session = {
+  discoveryCity?: string | null
   name?: string | null
   city?: string | null
   email: string
@@ -73,4 +74,18 @@ export async function request<T>(
 
 export function availability(seats: number) {
   return seats === 1 ? '1 seat available' : seats + ' seats available'
+}
+
+export function venueCity(venue: string) {
+  return venue.split(',').at(-1)?.trim() ?? ''
+}
+export function sameCity(venue: string, city: string) {
+  const normalize = (value: string) =>
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/^bangalore$/, 'bengaluru')
+      .replace(/^new delhi$/, 'delhi')
+      .replace(/^gurgaon$/, 'gurugram')
+  return normalize(venueCity(venue)) === normalize(city)
 }

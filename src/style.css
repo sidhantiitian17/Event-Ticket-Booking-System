@@ -528,3 +528,95 @@ button.avatar:hover {
 .profile dd {
   margin: 5px 0 0 26px;
 }
+.city-switch {
+  min-height: 44px;
+  max-width: 170px;
+  gap: 5px;
+  font-size: 14px;
+}
+.city-switch svg {
+  flex: none;
+  color: var(--lime);
+}
+.city-switch span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.city-dialog h2 {
+  font-size: 26px;
+}
+.city-dialog p {
+  font-size: 15px;
+  margin: 6px 0 16px;
+}
+.city-dialog small {
+  display: block;
+  line-height: 1.45;
+  font-size: 12px;
+  margin: 8px 0 20px;
+}
+.city-dialog .locate {
+  width: 100%;
+  color: var(--lime);
+  background: #d3fd6710;
+  border-radius: 12px;
+  min-height: 46px;
+  font-size: 15px;
+}
+.city-dialog .accent {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.city-dialog .spread button {
+  min-height: 44px;
+  font-size: 14px;
+}
+.city-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0 20px;
+}
+.city-chips button {
+  padding: 8px 14px;
+  font-size: 14px;
+  border: 1px solid #ffffff30;
+  border-radius: 30px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.city-chips button[aria-pressed='true'] {
+  color: var(--lime);
+  border-color: var(--lime);
+}
+@media (max-width: 960px) {
+  header .wrap {
+    flex-wrap: wrap;
+    padding-top: 12px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+  }
+}
+@media (max-width: 520px) {
+  .account-controls {
+    gap: 10px;
+  }
+  .city-switch {
+    max-width: 26vw;
+    font-size: 13px;
+    gap: 3px;
+  }
+  .city-switch svg:last-child {
+    display: none;
+  }
+  header .brand {
+    font-size: 23px;
+    gap: 3px;
+  }
+  header .brand svg {
+    width: 23px;
+  }
+}

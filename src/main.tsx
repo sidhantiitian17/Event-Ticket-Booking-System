@@ -1,3 +1,4 @@
+import { CityPicker } from './CityPicker'
 import { Profile } from './Profile'
 import { BookingHistory, EventGrid } from './EventLists'
 import { useShowtime } from './useShowtime'
@@ -16,6 +17,8 @@ import {
 } from 'lucide-react'
 import {
   money,
+  venueCity,
+  sameCity,
   when,
   started,
   photo,
@@ -32,7 +35,16 @@ import '@fontsource/anton'
 import './style.css'
 
 const blank = { q: '', venue: '', category: '', from: '', to: '', minPrice: '', maxPrice: '' }
-function Explorer({ session, leave }: { session: Session; leave: () => void }) {
+function Explorer({
+  session,
+  leave,
+  changeCity,
+}: {
+  session: Session
+  leave: () => void
+  changeCity: (city: string) => void
+}) {
+  const [cityOptions, setCityOptions] = useState<string[]>([])
   const [page, setPage] = useState('Discover'),
     [events, setEvents] = useState<Show[]>([]),
     [tickets, setTickets] = useState<Receipt[]>([])
@@ -60,7 +72,20 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
           if (active) setTickets(data)
         } else {
           const data = await request<Show[]>(filtered ? 'events/search?' + query : 'events')
-          if (active) setEvents(data)
+          if (active) {
+            setEvents(data)
+            if (!filtered)
+              setCityOptions(
+                [
+                  ...new Set(
+                    data
+                      .filter((show) => show.venue.includes(','))
+                      .map((show) => venueCity(show.venue))
+                      .filter((city) => city && city.length <= 80),
+                  ),
+                ].slice(0, 6),
+              )
+          }
         }
       } catch (e) {
         if (active) setError((e as Error).message)
@@ -84,7 +109,11 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
     expand(false)
     window.scrollTo(0, 0)
   }
-  const featured = events.find((e) => e.seats > 0 && !started(e.date))
+  const city = page === 'Discover' ? session.discoveryCity : ''
+  const ordered = city
+    ? events.toSorted((a, b) => Number(sameCity(b.venue, city)) - Number(sameCity(a.venue, city)))
+    : events
+  const featured = ordered.find((e) => e.seats > 0 && !started(e.date))
   const book = (show: Show) => setModal({ kind: 'Book tickets', show })
   return (
     <>
@@ -105,7 +134,13 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
               ),
             )}
           </nav>
-          <div className="flex items-center gap-4">
+          <div className="account-controls flex items-center gap-4">
+            <CityPicker
+              city={session.discoveryCity}
+              home={session.city}
+              options={cityOptions}
+              onChange={changeCity}
+            />
             <Profile
               name={session.name}
               email={session.email}
@@ -119,6 +154,15 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
         </div>
       </header>
       <main className="wrap pb-16">
+        {city && !loading && !error && (
+          <p className="mt-4 text-sm" role="status">
+            {ordered.some((show) => sameCity(show.venue, city))
+              ? 'Showing ' + city + ' first'
+              : filtered
+                ? 'No matches in ' + city + '. Showing results from other cities.'
+                : 'No events in ' + city + ' right now. Showing all cities.'}
+          </p>
+        )}
         {!manage && !history && !filtered && featured && !error && (
           <section
             className="hero"
@@ -264,7 +308,7 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
         ) : history ? (
           <BookingHistory tickets={tickets} setModal={setModal} />
         ) : (
-          <EventGrid events={events} manage={manage} setModal={setModal} book={book} />
+          <EventGrid events={ordered} manage={manage} setModal={setModal} book={book} />
         )}
       </main>
       {modal && (
@@ -285,21 +329,21 @@ function App() {
   const [session, set] = useState<Session | null>(() =>
     JSON.parse(sessionStorage.getItem('session') || 'null'),
   )
+  function remember(account: Session) {
+    sessionStorage.setItem('session', JSON.stringify(account))
+    set(account)
+  }
   return session ? (
     <Explorer
       session={session}
+      changeCity={(discoveryCity) => remember({ ...session, discoveryCity })}
       leave={() => {
         sessionStorage.removeItem('session')
         set(null)
       }}
     />
   ) : (
-    <Auth
-      enter={(s) => {
-        sessionStorage.setItem('session', JSON.stringify(s))
-        set(s)
-      }}
-    />
+    <Auth enter={remember} />
   )
 }
 createRoot(document.getElementById('root')!).render(<App />)
