@@ -339,3 +339,21 @@ test('denied location retains manual choice, empty matches never hide the catalo
   await expect(page.getByText(/No events in Raipur/)).toBeVisible()
   await expect(page.locator('article')).toHaveCount(6)
 })
+
+test('Skip after denied location is remembered without requesting permission on reload', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'geolocation', {
+      value: { getCurrentPosition: (_: unknown, deny: () => void) => deny() },
+    })
+  })
+  await enter(page, false, true)
+  await page.getByRole('button', { name: 'Use my current location' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.reload()
+  await page.locator('article').first().waitFor()
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1200 })
+})
