@@ -1,3 +1,4 @@
+import { useShowtime } from './useShowtime'
 import { Plus, Armchair } from 'lucide-react'
 import { Modal, type Action } from './Modal'
 import { useEffect, useState } from 'react'
@@ -40,6 +41,7 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
     [rev, refresh] = useState(0)
   const [error, setError] = useState(''),
     [loading, setLoading] = useState(true)
+  useShowtime(events, tickets, modal)
   const history = page === 'My bookings',
     manage = page === 'Manage'
   const filtered = Object.values(filters).some(Boolean)

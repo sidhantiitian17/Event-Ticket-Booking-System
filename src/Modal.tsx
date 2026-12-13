@@ -1,4 +1,4 @@
-import { availability } from './lib'
+import { availability, started } from './lib'
 import { useState, type ReactNode } from 'react'
 import { X, Minus, Plus } from 'lucide-react'
 import { money, when, photo, request, type Show, type Receipt } from './lib'
@@ -18,6 +18,11 @@ export function Modal({
 }) {
   const [qty, setQty] = useState(1)
   function content(): ReactNode {
+    if (
+      (action.kind === 'Book tickets' && started(action.show.date)) ||
+      (action.kind === 'Cancel booking' && started(action.receipt.date))
+    )
+      return <p role="status">Event has started. This action is no longer available.</p>
     if (action.kind === 'New event' || action.kind === 'Edit event')
       return <EventForm show={'show' in action ? action.show : undefined} done={() => done()} />
     if (action.kind === 'Cancel booking')
