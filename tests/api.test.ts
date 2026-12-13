@@ -12,7 +12,13 @@ const email = 'owner@example.org',
   password = 'sample-phrase-123'
 const adminEmail = 'admin@example.org'
 let time = Date.parse('2030-01-01T00:00:00Z')
-const options = { dbPath, adminEmail, adminPassword: password, now: () => time }
+const options = {
+  googleClientId: '',
+  dbPath,
+  adminEmail,
+  adminPassword: password,
+  now: () => time,
+}
 const { app, close } = createApp(options)
 const server = app.listen(0, '127.0.0.1')
 before(async () => {
