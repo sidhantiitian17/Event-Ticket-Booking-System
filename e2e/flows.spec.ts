@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-async function enter(p: Page, admin = false) {
+async function enter(p: Page, admin = false, chooseCity = false) {
   await p.goto('/')
   if (!admin) await p.getByText('Create account', { exact: true }).first().click()
   if (!admin) await p.getByLabel('Full name').fill('Riya Sen')
@@ -267,4 +267,64 @@ test('mobile profile opens from the initial, survives reload and closes without 
   await expect(profile).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(avatar).toBeFocused()
+})
+
+test('mobile city preference ranks local events first and All cities restores date order', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await enter(page, false, true)
+  const picker = page.getByRole('dialog', { name: 'Select your city' })
+  await expect(picker).toBeVisible({ timeout: 2500 })
+  expect(await picker.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await picker.getByRole('button', { name: 'Pune', exact: true }).click()
+  await expect(page.locator('article')).toHaveCount(6)
+  await expect(page.locator('article').first()).toContainText('Electric Bloom')
+  await expect(page.locator('h1')).toHaveText('Electric Bloom')
+  await page.reload()
+  await expect(page.locator('article').first()).toContainText('Electric Bloom')
+  await expect(picker).toHaveCount(0)
+  await page.getByRole('button', { name: 'Change city: Pune' }).click()
+  await picker.getByRole('button', { name: 'All cities' }).click()
+  await expect(page.locator('article').first()).toContainText('Afterglow')
+})
+
+test('location is opt-in, resolved locally and confirmed before saving', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 18.52, longitude: 73.856 })
+  await page.addInitScript(() => {
+    const locate = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation)
+    navigator.geolocation.getCurrentPosition = (...args) => {
+      sessionStorage.setItem('requested', 'yes')
+      locate(...args)
+    }
+  })
+  await enter(page, false, true)
+  expect(await page.evaluate(() => sessionStorage.getItem('requested'))).toBeNull()
+  await page.getByRole('button', { name: 'Use my current location' }).click({ timeout: 2500 })
+  await expect(page.getByLabel('City name')).toHaveValue('Pune')
+  const save = page.waitForRequest('**/api/me/discovery-city')
+  await page.getByRole('button', { name: 'Apply city' }).click()
+  expect((await save).postDataJSON()).toEqual({ city: 'Pune' })
+  await expect(page.getByRole('button', { name: 'Change city: Pune' })).toBeVisible()
+})
+
+test('denied location retains manual choice, empty matches never hide the catalog', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'geolocation', {
+      value: { getCurrentPosition: (_: unknown, deny: () => void) => deny() },
+    })
+  })
+  await enter(page, false, true)
+  await page.getByRole('button', { name: 'Use my current location' }).click({ timeout: 2500 })
+  await expect(page.getByRole('alert')).toContainText('manually')
+  await page.getByLabel('City name').fill('Raipur')
+  await page.getByRole('button', { name: 'Apply city' }).click()
+  await expect(page.getByText(/No events in Raipur/)).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(6)
 })

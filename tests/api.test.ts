@@ -216,3 +216,24 @@ test('combined discovery matches venue, category and code with exact price filte
   }
   assert.deepEqual(await api('events/search?q=nonexistent', 200, token), [])
 })
+
+test('discovery city belongs to the authenticated account and stays independent of profile city', async () => {
+  const creds = { email: 'city@example.org', password }
+  const path = 'me/discovery-city'
+  const user = await api('auth/register', 201, '', { ...creds, city: 'Raipur' })
+  await api(path, 401, '', { city: 'Pune' }, 'PUT')
+  await api(path, 400, user.token, { city: 'Pune', latitude: 1 }, 'PUT')
+  await api(path, 400, user.token, { city: 'x'.repeat(81) }, 'PUT')
+  assert.deepEqual(await api(path, 200, user.token, { city: ' Pune ' }, 'PUT'), {
+    discoveryCity: 'Pune',
+  })
+  const returning = await api('auth/login', 200, '', creds)
+  assert.equal(returning.discoveryCity, 'Pune')
+  assert.equal(returning.city, 'Raipur')
+  assert.equal(
+    (await api('auth/login', 200, '', { email: adminEmail, password })).discoveryCity,
+    null,
+  )
+  await api(path, 200, user.token, { city: '' }, 'PUT')
+  assert.equal((await api('auth/login', 200, '', creds)).discoveryCity, '')
+})
