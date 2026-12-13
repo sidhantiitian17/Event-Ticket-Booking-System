@@ -5,10 +5,15 @@ Test environment: Linux x86-64, Node 24.24.0, SQLite files, Playwright 1.66.0. R
 | Command | Observed result |
 |---|---|
 | npm run lint | Biome error check and Prettier passed |
-| npm test | 14 passed, 0 failed, 0 skipped |
+| npm test | 15 passed including the deployment contract, 0 failed, 0 skipped |
 | npm run build | TypeScript and Vite passed. Lucide emitted a nonblocking module directive warning |
-| ALL_BROWSERS=1 npm run e2e | Chromium 9/9, Firefox 9/9, WebKit 9/9 |
+| npm run verify:browser | 9/9 on the deployment Chromium binary |
+| ALL_BROWSERS=1 npm run e2e (application revision 72f4105) | Chromium 9/9, Firefox 9/9, WebKit 9/9 |
 | node scripts/benchmark.ts | All search responses contained the expected two events |
+
+## Deployment checks
+
+The previous Vercel command ended after the production build. The regression test now simulates failures in each stage and checks that the shell returns an error without continuing. In a separate disposable copy, a deliberately incorrect assertion on the real login page caused the Chromium runner to exit with status 1. No failing probe is included in the release. This change affects verification only. The three-engine results above and benchmark apply to the unchanged application.
 
 ## Acceptance and regression evidence
 

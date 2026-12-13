@@ -116,7 +116,7 @@ flowchart LR
 
 Create a buyer account with test data. Events are fictional and no payments are taken. The organizer credentials are held privately in the production environment.
 
-GitHub Actions runs the API tests, production build and Chromium journeys on pushes and pull requests. Vercel independently deploys main after its API tests and production build pass. Browser CI runs in parallel and does not gate promotion.
+GitHub Actions runs the API tests, production build and Chromium journeys on pushes and pull requests. Vercel runs its own blocking checks on previews and production. After lint, formatting, Node tests and the production build, npm run verify:browser launches the pinned Linux Chromium binary against the compiled app and a disposable local SQLite database. A browser launch error or failed journey fails the build before promotion. This check runs independently of GitHub Actions. Firefox and WebKit remain part of the optional local matrix.
 
 Vercel runs the Express API through api/index.ts on Node 24. Each request reads a private SQLite snapshot from Vercel Blob without CDN caching. Writes close the database to checkpoint the WAL and use the previous ETag as a precondition before acknowledging success. Concurrent updates may return a conflict. Refresh inventory before retrying. An unavailable store returns an error rather than a successful receipt. Preview and production use separate object names. Keep BLOB_READ_WRITE_TOKEN private and do not run untrusted previews with production credentials.
 
