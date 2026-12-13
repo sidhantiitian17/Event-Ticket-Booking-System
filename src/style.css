@@ -463,8 +463,19 @@ dialog button:not(.accent) {
   margin: -6px 0 16px;
   font-size: 14px;
 }
+/* Google supplies its own iframe with extra space around the pill. */
 .google-login:not(:empty) {
   display: flex;
   justify-content: center;
   margin-top: 16px;
+  color-scheme: light;
+  border-radius: 999px;
+  overflow: hidden;
+  background: white;
+  align-items: center;
+  height: 44px;
+}
+.google-login:focus-within {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
 }
