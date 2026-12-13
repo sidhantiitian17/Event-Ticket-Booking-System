@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, jwtVerify } from 'jose'
+import { type JWTVerifyGetKey, createRemoteJWKSet, jwtVerify } from 'jose'
 import { z } from 'zod'
 const keys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
 const claims = z.object({
@@ -8,8 +8,12 @@ const claims = z.object({
   name: z.string().trim().max(120).optional(),
   exp: z.number(),
 })
-export async function googleIdentity(credential: string, audience: string) {
-  const { payload } = await jwtVerify(credential, keys, {
+export async function googleIdentity(
+  credential: string,
+  audience: string,
+  resolveKey: JWTVerifyGetKey = keys,
+) {
+  const { payload } = await jwtVerify(credential, resolveKey, {
     algorithms: ['RS256'],
     audience,
     issuer: ['accounts.google.com', 'https://accounts.google.com'],
