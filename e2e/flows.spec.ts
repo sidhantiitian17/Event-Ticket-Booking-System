@@ -107,3 +107,36 @@ test('configured Google button obtains a credential and opens Discover', async (
   await p.getByText('Continue with Google').click()
   await expect(p.getByText('Upcoming events')).toBeVisible()
 })
+
+test('mobile Google frame stays inside a rounded boundary on both auth screens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.route('**/api/auth/config', (route) =>
+    route.fulfill({ json: { googleClientId: 'test' } }),
+  )
+  await page.route('https://accounts.google.com/gsi/client', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.google={accounts:{id:{initialize(){},renderButton(el, opts){
+      const frame=document.createElement('iframe')
+      frame.style.cssText='background:white;height:44px;width:'+(opts.width+20)+'px;margin:0 -10px'
+      el.appendChild(frame)
+    }}}}`,
+    }),
+  )
+  await page.goto('/')
+  const wrapper = page.locator('.google-login')
+  await expect(wrapper.locator('iframe')).toBeVisible()
+  for (const mode of ['login', 'register']) {
+    if (mode === 'register') await page.getByText('Create account', { exact: true }).click()
+    await expect(wrapper).toHaveCSS('overflow', 'hidden', { timeout: 1500 })
+    expect(
+      await wrapper.evaluate((el) => parseFloat(getComputedStyle(el).borderRadius)),
+    ).toBeGreaterThanOrEqual(22)
+    expect((await wrapper.boundingBox())?.width).toEqual(
+      (await page.locator('form button[type=submit]').boundingBox())?.width,
+    )
+    expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(360)
+  }
+})
