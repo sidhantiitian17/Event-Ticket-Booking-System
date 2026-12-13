@@ -237,3 +237,17 @@ test('discovery city belongs to the authenticated account and stays independent 
   await api(path, 200, user.token, { city: '' }, 'PUT')
   assert.equal((await api('auth/login', 200, '', creds)).discoveryCity, '')
 })
+
+test('stale price never consumes seats or issues a receipt, current price can be confirmed', async () => {
+  const admin = await login(adminEmail)
+  const { token } = await api('auth/register', 201, '', { email: 'quote@example.org', password })
+  const event = await api('events', 201, admin, { ...show, code: 'QUOTE', price: 250.25 })
+  const path = 'events/' + event.id + '/book'
+  await api(path, 400, token, { tickets: 1, expectedPrice: -1 })
+  const conflict = await api(path, 409, token, { tickets: 2, expectedPrice: 100 })
+  assert.match(conflict.error, /price/i)
+  assert.deepEqual(await api('bookings/me', 200, token), [])
+  assert.equal((await api('events/search?q=QUOTE', 200, token))[0].seats, show.seats)
+  const receipt = await api(path, 201, token, { tickets: 2, expectedPrice: 250.25 })
+  assert.equal(receipt.totalPrice, 500.5)
+})

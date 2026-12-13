@@ -441,3 +441,68 @@ test('mobile registration submit is completely visible at 360 by 740', async ({ 
     timeout: 1200,
   })
 })
+
+async function openLiveCheckout(page: Page) {
+  const admin = await page.request.post('/api/auth/login', {
+    data: { email: 'admin@example.org', password: 'test-pass-987' },
+  })
+  const headers = { authorization: 'Bearer ' + (await admin.json()).token }
+  const data = {
+    name: 'Price check',
+    code: 'CHECK-' + Date.now(),
+    venue: 'Hall, Pune',
+    date: '2035-10-01T19:00:00Z',
+    category: 'Music',
+    price: 100,
+    seats: 2,
+  }
+  const created = await page.request.post('/api/events', { data, headers })
+  expect(created.status()).toBe(201)
+  const path = '/api/events/' + (await created.json()).id
+  await enter(page)
+  await page.getByLabel('Search events').fill(data.code)
+  await expect(page.locator('article')).toHaveCount(1)
+  await page.locator('article button').click()
+  await page.getByLabel('Increase quantity').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('₹200')
+  return {
+    dialog,
+    headers,
+    path,
+    data,
+    confirm: dialog.getByRole('button', { name: 'Confirm booking' }),
+  }
+}
+
+test('checkout follows partial inventory loss and sellout while open', async ({ page }) => {
+  await page.clock.install()
+  const { dialog, path, headers, confirm } = await openLiveCheckout(page)
+  for (const seats of [1, 0]) {
+    const sale = await page.request.post(path + '/book', { headers, data: { tickets: 1 } })
+    expect(sale.status()).toBe(201)
+    await page.clock.fastForward(31000)
+    await expect(dialog).toContainText(seats ? '1 seat available' : 'Sold out', { timeout: 3000 })
+    await expect(confirm).toBeDisabled()
+    await expect(dialog).not.toContainText('-1 left')
+  }
+  await page.request.post(path + '/add-seats', { headers, data: { seats: 2 } })
+  await page.clock.fastForward(31000)
+  await expect(confirm).toBeEnabled()
+})
+
+test('price race requires explicit acceptance before booking the revised total', async ({
+  page,
+}) => {
+  const { dialog, path, headers, data, confirm } = await openLiveCheckout(page)
+  const edit = await page.request.put(path, { headers, data: { ...data, price: 250 } })
+  expect(edit.status()).toBe(200)
+  const response = page.waitForResponse((r) => r.url().endsWith(path + '/book'))
+  await confirm.click()
+  expect((await response).status()).toBe(409)
+  await expect(dialog).toContainText('₹500')
+  await expect(confirm).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Accept new price' }).click()
+  await confirm.click()
+  await expect(page.locator('.pass')).toContainText('₹500')
+})
