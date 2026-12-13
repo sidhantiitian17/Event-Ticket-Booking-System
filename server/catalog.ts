@@ -31,10 +31,17 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
   db.exec(
     `CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE,name TEXT, venue TEXT,category TEXT,date TEXT, cents INTEGER,seats INTEGER CHECK(seats>=0)); CREATE INDEX IF NOT EXISTS upcoming ON events(date)`,
   )
+  if (
+    !db
+      .prepare('PRAGMA table_info(events)')
+      .all()
+      .some((column) => column.name === 'archived')
+  )
+    db.exec('ALTER TABLE events ADD COLUMN archived INTEGER NOT NULL DEFAULT 0')
   const projection = 'id,code,name,venue,category,date,cents/100.0 price,seats'
   function find(id: string | number) {
     return (
-      db.prepare('SELECT ' + projection + ' FROM events WHERE id=?').get(id) ??
+      db.prepare('SELECT ' + projection + ' FROM events WHERE archived=0 AND id=?').get(id) ??
       fail(404, 'Event not found')
     )
   }
@@ -48,7 +55,7 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
       fail(400, 'Check that the start date and minimum price do not exceed their upper limits.')
     const rows = db
       .prepare(
-        `SELECT ${projection} FROM events WHERE date>? AND date>=? AND date<?
+        `SELECT ${projection} FROM events WHERE archived=0 AND date>? AND date>=? AND date<?
  AND (instr(lower(name),lower(?)) OR instr(lower(venue),lower(?)) OR instr(lower(category),lower(?)) OR instr(lower(code),lower(?)))
  AND instr(lower(name),lower(?)) AND instr(lower(venue),lower(?))
  AND (?='' OR category=? COLLATE NOCASE) AND cents BETWEEN ? AND ? ORDER BY date,id`,
@@ -83,7 +90,7 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
     const result = id
       ? db
           .prepare(
-            'UPDATE OR IGNORE events SET code=?,name=?,venue=?,category=?,date=?,cents=?,seats=? WHERE id=? AND seats=coalesce(?,seats)',
+            'UPDATE OR IGNORE events SET code=?,name=?,venue=?,category=?,date=?,cents=?,seats=? WHERE id=? AND archived=0 AND seats=coalesce(?,seats)',
           )
           .run(...values, id, expectedSeats ?? null)
       : db
@@ -108,7 +115,7 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
     find(id)
     if (
       !db
-        .prepare('UPDATE events SET seats=seats+? WHERE id=? AND seats+?<=1000000')
+        .prepare('UPDATE events SET seats=seats+? WHERE id=? AND archived=0 AND seats+?<=1000000')
         .run(seats, id, seats).changes
     )
       fail(409, 'Capacity limit reached')
@@ -117,9 +124,20 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
   api.delete('/events/:id', admin, (req, res) => {
     const id = String(req.params.id)
     find(id)
-    if (db.prepare('SELECT 1 FROM bookings WHERE eventId=?').get(id))
-      fail(409, 'This event has booking history')
-    db.prepare('DELETE FROM events WHERE id=?').run(id)
+    // Retain the event referenced by cancelled receipts, including its unique code.
+    const removed = db
+      .prepare(
+        'DELETE FROM events WHERE id=? AND archived=0 AND NOT EXISTS (SELECT 1 FROM bookings WHERE eventId=?)',
+      )
+      .run(id, id)
+    if (!removed.changes) {
+      const archived = db
+        .prepare(
+          "UPDATE events SET archived=1 WHERE id=? AND archived=0 AND NOT EXISTS (SELECT 1 FROM bookings WHERE eventId=? AND status='confirmed')",
+        )
+        .run(id, id)
+      if (!archived.changes) fail(409, 'Cannot remove an event with confirmed tickets.')
+    }
     res.status(204).json(null)
   })
   return save

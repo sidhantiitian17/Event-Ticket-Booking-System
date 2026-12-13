@@ -34,7 +34,9 @@ export function bookings(db: DatabaseSync, api: Router, now: () => number) {
       })
       .parse(req.body)
     const booked = atomic(() => {
-      const event = db.prepare('SELECT * FROM events WHERE id=?').get(req.params.id)
+      const event = db
+        .prepare('SELECT * FROM events WHERE id=? AND archived=0')
+        .get(req.params.id)
       if (!event) fail(404, 'Event not found')
       const timestamp = new Date(now()).toISOString()
       if (String(event.date) <= timestamp) fail(409, 'Event has started')

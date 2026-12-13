@@ -61,7 +61,10 @@ export function Modal({
             done()
           }}
         >
-          <p>Remove {show.name} from the lineup?</p>
+          <p>
+            Remove {show.name} from the lineup? Confirmed tickets block removal. Cancelled
+            receipts remain available.
+          </p>
         </Submit>
       )
     if (action.kind === 'Add seats')
