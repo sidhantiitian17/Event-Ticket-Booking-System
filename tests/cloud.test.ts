@@ -37,11 +37,23 @@ test('durability failure never returns a successful registration', async () => {
 
 import { cloud, type Store } from '../server/cloud.ts'
 import express from 'express'
-test('independent cloud requests restore sessions and committed tickets', async () => {
+test('independent cloud requests restore sessions and only one snapshot wins the last seat', async () => {
+  let racing = false
+  let readers = 0
+  let release!: () => void
+  const ready = new Promise<void>((resolve) => {
+    release = resolve
+  })
   let state: Awaited<ReturnType<Store['read']>> = null
   const handler = cloud({
     async read() {
-      return state
+      const snapshot = state
+      // Both writers must start with the same version, regardless of network scheduling.
+      if (racing) {
+        if (++readers === 2) release()
+        await ready
+      }
+      return snapshot
     },
     async write(bytes, etag) {
       if (state?.etag !== etag) throw Object.assign(new Error('conflict'), { status: 409 })
@@ -66,15 +78,32 @@ test('independent cloud requests restore sessions and committed tickets', async 
     }
     const list = await fetch(url + 'events', { headers })
     const event = (await list.json())[0]
-    const booking = await fetch(url + 'events/' + event.id + '/book', {
-      headers,
-      method: 'POST',
-      body: JSON.stringify({ tickets: 1 }),
-    })
+    const book = (tickets: number) =>
+      fetch(url + 'events/' + event.id + '/book', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ tickets }),
+        signal: AbortSignal.timeout(5000),
+      })
+    const booking = await book(event.seats - 1)
     assert.equal(booking.status, 201)
     const receipt = await booking.json()
+    racing = true
+    const attempts = await Promise.all([book(1), book(1)])
+    racing = false
+    assert.equal(readers, 2)
+    assert.deepEqual(attempts.map((r) => r.status).sort(), [201, 409])
+    const winner = await attempts.find((r) => r.status === 201)!.json()
     const history = await fetch(url + 'bookings/me', { headers })
-    assert.equal((await history.json())[0].id, receipt.id)
+    assert.deepEqual(
+      (await history.json()).map((b: { id: number }) => b.id),
+      [winner.id, receipt.id],
+    )
+    const remaining = await fetch(url + 'events', { headers })
+    assert.equal(
+      (await remaining.json()).find((item: { id: number }) => item.id === event.id).seats,
+      0,
+    )
   } finally {
     s.close()
   }
