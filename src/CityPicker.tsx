@@ -38,10 +38,10 @@ export function CityPicker({ city, home, options, onChange }: Props) {
   )
 }
 function CityDialog({ city, home, options, onChange, close }: Props & { close: () => void }) {
-  const [draft, edit] = useState(city ?? home ?? '')
-  const [message, notify] = useState('')
-  const [finding, locating] = useState(false)
-  const [saving, pending] = useState(false)
+  const [draft, setDraft] = useState(city ?? home ?? '')
+  const [message, setMessage] = useState('')
+  const [finding, setFinding] = useState(false)
+  const [saving, setSaving] = useState(false)
   const locationRequest = useRef(0)
   const dialog = useRef<HTMLDialogElement>(null)
   function dismiss() {
@@ -49,12 +49,12 @@ function CityDialog({ city, home, options, onChange, close }: Props & { close: (
     dialog.current?.close()
     close()
   }
-  async function choose(value: string) {
+  async function choose(value: string, skip = false) {
     if (saving) return
     locationRequest.current++
-    locating(false)
-    pending(true)
-    notify('')
+    setFinding(false)
+    setSaving(true)
+    setMessage('')
     try {
       const saved = await request<{ discoveryCity: string }>(
         'me/discovery-city',
@@ -64,24 +64,30 @@ function CityDialog({ city, home, options, onChange, close }: Props & { close: (
       onChange(saved.discoveryCity)
       dismiss()
     } catch (error) {
-      notify((error as Error).message)
-      pending(false)
+      // A failed preference write must never lock the user out of discovery.
+      if (skip) {
+        onChange('')
+        dismiss()
+        return
+      }
+      setMessage((error as Error).message)
+      setSaving(false)
     }
   }
   function cancel() {
     if (saving) return
-    if (city == null && !message) void choose('')
+    if (city == null) void choose('', true)
     else dismiss()
   }
   function detect() {
     const id = ++locationRequest.current
-    notify('')
-    locating(true)
+    setMessage('')
+    setFinding(true)
     function finish(suggestion: string) {
       if (id !== locationRequest.current) return
-      locating(false)
-      if (suggestion) edit(suggestion)
-      else notify('Location unavailable. Choose your city manually.')
+      setFinding(false)
+      if (suggestion) setDraft(suggestion)
+      else setMessage('Location unavailable. Choose your city manually.')
     }
     if (!navigator.geolocation) return finish('')
     navigator.geolocation.getCurrentPosition(
@@ -128,7 +134,7 @@ function CityDialog({ city, home, options, onChange, close }: Props & { close: (
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          if (draft.trim()) void choose(draft.trim())
+          if (!finding && draft.trim()) void choose(draft.trim())
         }}
       >
         <label>
@@ -140,8 +146,8 @@ function CityDialog({ city, home, options, onChange, close }: Props & { close: (
             value={draft}
             onChange={(event) => {
               locationRequest.current++
-              locating(false)
-              edit(event.target.value)
+              setFinding(false)
+              setDraft(event.target.value)
             }}
           />
         </label>

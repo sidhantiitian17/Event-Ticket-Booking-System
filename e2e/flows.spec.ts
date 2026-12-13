@@ -10,6 +10,7 @@ async function enter(p: Page, admin = false, chooseCity = false) {
   await p.locator('form button[type=submit]').click()
   if (chooseCity) return
   await p.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(p.getByRole('dialog', { name: 'Select your city' })).toHaveCount(0)
   await expect(p.getByText('Upcoming events', { exact: true })).toBeVisible()
 }
 test('register, filter, reserve two tickets, reload and cancel', async ({ page: p }) => {
@@ -289,6 +290,7 @@ test('mobile city preference ranks local events first and All cities restores da
   await expect(picker).toBeVisible({ timeout: 2500 })
   expect(await picker.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   await picker.getByRole('button', { name: 'Pune', exact: true }).click()
+  await expect(picker).toHaveCount(0)
   await expect(page.locator('article')).toHaveCount(6)
   await expect(page.locator('article').first()).toContainText('Electric Bloom')
   await expect(page.locator('h1')).toHaveText('Electric Bloom')
