@@ -11,7 +11,8 @@
     "start": "node server/index.ts",
     "e2e": "playwright test",
     "lint": "biome lint --diagnostic-level=error src api server tests scripts e2e && prettier --check src api server tests scripts e2e playwright.config.ts vite.config.ts",
-    "pretest": "npm run lint"
+    "pretest": "npm run lint",
+    "verify:browser": "node scripts/verify-browser.ts"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.3.1",
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@playwright/test": "^1.66.0",
+    "@sparticuz/chromium": "158.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
