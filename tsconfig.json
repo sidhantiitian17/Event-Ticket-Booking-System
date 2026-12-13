@@ -9,5 +9,14 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["api", "server", "src", "tests", "vite.config.ts", "playwright.config.ts", "e2e"]
+  "include": [
+    "api",
+    "server",
+    "src",
+    "tests",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "e2e",
+    "scripts"
+  ]
 }

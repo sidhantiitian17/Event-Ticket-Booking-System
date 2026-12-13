@@ -6,10 +6,12 @@
     "node": "24.x"
   },
   "scripts": {
-    "test": "node --test --experimental-test-coverage tests/*.test.ts",
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=100 tests/*.test.ts",
     "build": "tsc && vite build",
     "start": "node server/index.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "lint": "biome lint --diagnostic-level=error src api server tests scripts e2e && prettier --check src api server tests scripts e2e playwright.config.ts vite.config.ts",
+    "pretest": "npm run lint"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.3.1",
