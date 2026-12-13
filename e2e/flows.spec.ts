@@ -430,3 +430,14 @@ test('mobile account switch stays in view when Google finishes loading and the k
     ratio: 1,
   })
 })
+
+test('mobile registration submit is completely visible at 360 by 740', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await page.evaluate(() => document.fonts.ready)
+  await expect(page.locator('form button[type=submit]')).toBeInViewport({
+    ratio: 1,
+    timeout: 1200,
+  })
+})
