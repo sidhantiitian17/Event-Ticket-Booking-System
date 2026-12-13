@@ -106,6 +106,11 @@ test('configured Google button obtains a credential and opens Discover', async (
   await p.goto('/')
   await p.getByText('Continue with Google').click()
   await expect(p.getByText('Upcoming events')).toBeVisible()
+  await p.getByRole('button', { name: 'Open profile' }).click({ timeout: 2000 })
+  const profile = p.getByRole('dialog', { name: 'My profile' })
+  await expect(profile).toContainText('Test Buyer')
+  await expect(profile).toContainText('Not provided')
+  await expect(profile).not.toContainText('test-session')
 })
 
 test('mobile Google frame stays inside a rounded boundary on both auth screens', async ({
@@ -222,4 +227,36 @@ test('login, registration, discovery, checkout and history meet automated WCAG c
   await page.getByRole('button', { name: 'Cancel booking' }).click()
   await page.getByRole('button', { name: 'Confirm cancellation' }).click()
   await expect(page.getByText('cancelled', { exact: true })).toBeVisible()
+})
+
+test('mobile profile opens from the initial, survives reload and closes without losing search', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  const email = 'profile-' + Date.now() + '-long-email-example@example.org'
+  await page.goto('/')
+  await page.getByText('Create account', { exact: true }).first().click()
+  await page.getByLabel('Full name').fill('Priya Sen')
+  await page.getByLabel('City').fill('Raipur')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill('test-pass-987')
+  await page.locator('form button[type=submit]').click()
+  await page.locator('header').waitFor()
+  await page.reload()
+  await page.getByLabel('Search events').fill('Afterglow')
+  const avatar = page.getByRole('button', { name: 'Open profile' })
+  await expect(avatar).toHaveText('P', { timeout: 2000 })
+  await avatar.click()
+  const profile = page.getByRole('dialog', { name: 'My profile' })
+  for (const detail of ['Priya Sen', email, 'Raipur', 'Buyer'])
+    await expect(profile.getByText(detail, { exact: true })).toBeVisible()
+  expect(await profile.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await profile.getByRole('button', { name: 'Close profile' }).click()
+  await expect(profile).toBeHidden()
+  await expect(page.getByLabel('Search events')).toHaveValue('Afterglow')
+  await avatar.focus()
+  await page.keyboard.press('Enter')
+  await expect(profile).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(avatar).toBeFocused()
 })
