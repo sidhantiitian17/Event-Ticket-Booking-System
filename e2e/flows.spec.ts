@@ -140,3 +140,51 @@ test('mobile Google frame stays inside a rounded boundary on both auth screens',
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(360)
   }
 })
+
+for (const mode of ['booking', 'cancellation']) {
+  test('showtime expires the open ' + mode + ' and its page action', async ({ page }) => {
+    await page.clock.install()
+    const start = new Date(Date.now() + 15000).toISOString()
+    const show = {
+      id: 71,
+      name: 'Curtain Call',
+      code: 'CC',
+      venue: 'Hall',
+      category: 'Theatre',
+      seats: 4,
+      date: start,
+      price: 800,
+    }
+    await page.route('**/api/events', (route) => route.fulfill({ json: [show] }))
+    await page.route('**/api/bookings/me', (route) =>
+      route.fulfill({
+        json: [
+          {
+            ...show,
+            eventId: 71,
+            tickets: 1,
+            totalPrice: 800,
+            status: 'confirmed',
+            bookedAt: new Date().toISOString(),
+          },
+        ],
+      }),
+    )
+    await enter(page)
+    const cancel = mode === 'cancellation'
+    if (cancel) await page.getByRole('button', { name: 'My bookings' }).click()
+    const action = page.locator('article button')
+    await action.click()
+    const confirm = page.getByRole('button', { name: 'Confirm ' + mode })
+    await expect(confirm).toBeEnabled()
+    await page.clock.fastForward(16000)
+    await expect(confirm).toHaveCount(0, { timeout: 1500 })
+    await expect(page.locator('dialog')).toContainText('Event has started')
+    await page.getByLabel('Close', { exact: true }).click()
+    if (cancel) await expect(action).toHaveCount(0)
+    else {
+      await expect(action).toBeDisabled()
+      await expect(page.getByText('Book tickets', { exact: true })).toHaveCount(0)
+    }
+  })
+}
