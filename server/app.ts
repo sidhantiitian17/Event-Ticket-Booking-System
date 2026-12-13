@@ -5,7 +5,13 @@ import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto'
 import { z } from 'zod'
 
-type Config = { dbPath: string; adminEmail?: string; adminPassword?: string; now?: () => number }
+type Config = {
+  persist?: () => Promise<void>
+  dbPath: string
+  adminEmail?: string
+  adminPassword?: string
+  now?: () => number
+}
 type Account = { id: number; email: string; role: string; password: string }
 const emailSchema = z.string().trim().toLowerCase().email().max(254)
 const credentials = z.object({ email: emailSchema, password: z.string().min(8).max(128) })
@@ -13,7 +19,13 @@ const digest = (token: string) => createHash('sha256').update(token).digest('hex
 function passwordHash(password: string, salt = randomBytes(16).toString('hex')) {
   return salt + ':' + scryptSync(password, salt, 64).toString('hex')
 }
-export function createApp({ dbPath, adminEmail, adminPassword, now = Date.now }: Config) {
+export function createApp({
+  persist,
+  dbPath,
+  adminEmail,
+  adminPassword,
+  now = Date.now,
+}: Config) {
   const db = new DatabaseSync(dbPath)
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,password TEXT,role TEXT);
@@ -32,6 +44,27 @@ export function createApp({ dbPath, adminEmail, adminPassword, now = Date.now }:
   app.use('/api', api)
   api.use((req, res, next) => {
     res.set('Cache-Control', 'no-store')
+    // Each cloud request owns a private SQLite file. Never acknowledge an uncommitted snapshot.
+    if (persist && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      const send = res.json.bind(res)
+      res.json = (body) => {
+        if (res.statusCode >= 400) return send(body)
+        void persist().then(
+          () => send(body),
+          (error) => {
+            const conflict =
+              error?.name === 'BlobPreconditionFailedError' || error?.status === 409
+            res.status(conflict ? 409 : 503)
+            send({
+              error: conflict
+                ? 'Inventory changed. Refresh before retrying.'
+                : 'Storage unavailable. Please retry.',
+            })
+          },
+        )
+        return res
+      }
+    }
     next()
   })
   api.post(['/auth/register', '/auth/login'], (req, res) => {

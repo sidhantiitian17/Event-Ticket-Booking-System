@@ -1,0 +1,7 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm test && npm run build",
+  "outputDirectory": "dist",
+  "regions": ["bom1"],
+  "rewrites": [{ "source": "/api/:path*", "destination": "/api?route=:path*" }]
+}

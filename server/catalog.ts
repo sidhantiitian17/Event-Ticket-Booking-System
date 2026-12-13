@@ -116,7 +116,7 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
     if (db.prepare('SELECT 1 FROM bookings WHERE eventId=?').get(id))
       fail(409, 'This event has booking history')
     db.prepare('DELETE FROM events WHERE id=?').run(id)
-    res.sendStatus(204)
+    res.status(204).json(null)
   })
   return save
 }
