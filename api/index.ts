@@ -1,5 +1,5 @@
 import express from 'express'
-import { get, put, BlobPreconditionFailedError } from '@vercel/blob'
+import { get, head, put, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob'
 import { cloud } from '../server/cloud.ts'
 
 const app = express()
@@ -28,11 +28,19 @@ app.get('/api/health', async (_req, res) => {
 app.use(
   cloud({
     async read() {
+      // Use the control-plane ETag for conditional writes, before downloading any data.
+      // A concurrent change after head() will fail the precondition rather than overwrite it.
+      const metadata = await head(key).catch((error) => {
+        if (error instanceof BlobNotFoundError) return null
+        throw error
+      })
+      if (!metadata) return null
+      if (!metadata.etag) throw Error('Missing version')
       const snapshot = await get(key, { access: 'private', useCache: false })
-      if (!snapshot) return null
+      if (!snapshot) throw Error('Snapshot unavailable')
       if (!snapshot.stream || !snapshot.blob.etag) throw Error('Incomplete snapshot')
       return {
-        etag: snapshot.blob.etag,
+        etag: metadata.etag,
         bytes: Buffer.from(await new Response(snapshot.stream).arrayBuffer()),
       }
     },
