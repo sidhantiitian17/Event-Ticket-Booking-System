@@ -48,7 +48,7 @@ export function Submit({
 export function Auth({ enter }: { enter: (s: Session) => void }) {
   const [join, setJoin] = useState(false)
   return (
-    <main className="auth">
+    <main className={join ? 'auth registering' : 'auth'}>
       <section>
         <Brand />
         <div>

@@ -355,6 +355,18 @@ dialog button:not(.accent) {
     grid-template-columns: 1fr;
     grid-template-rows: clamp(156px, 28svh, 240px) auto;
   }
+  .auth.registering {
+    grid-template-rows: clamp(76px, 14svh, 130px) auto;
+  }
+  .auth.registering section {
+    justify-content: center;
+  }
+  .auth.registering section div {
+    display: none;
+  }
+  .auth.registering form {
+    gap: 12px;
+  }
   .auth section {
     padding: 18px 6vw;
   }
