@@ -1,4 +1,4 @@
-import {Plus, Armchair} from 'lucide-react'
+import { Plus, Armchair } from 'lucide-react'
 import { Modal, type Action } from './Modal'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -18,7 +18,8 @@ import {
   started,
   photo,
   request,
-  categories,availability,
+  categories,
+  availability,
   type Session,
   type Show,
   type Receipt,
@@ -99,8 +100,11 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
             )}
           </nav>
           <div className="flex items-center gap-4">
-            <b className="avatar" title={[session.name,session.city,session.email].filter(Boolean).join(" · ")}>
-              {(session.name||session.email)[0].toUpperCase()}
+            <b
+              className="avatar"
+              title={[session.name, session.city, session.email].filter(Boolean).join(' · ')}
+            >
+              {(session.name || session.email)[0].toUpperCase()}
             </b>
             <button aria-label="Sign out" title="Sign out" onClick={leave}>
               <LogOut size={19} />
@@ -133,7 +137,10 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
                 {featured.venue}
               </span>
             </div>
-            <div className="seat-summary"><Armchair size={17}/>{availability(featured.seats)} <span>·</span> {money(featured.price)} per ticket</div>
+            <div className="seat-summary">
+              <Armchair size={17} />
+              {availability(featured.seats)} <span>·</span> {money(featured.price)} per ticket
+            </div>
             <button className="accent" onClick={() => book(featured)}>
               Book tickets <ArrowUpRight size={19} />
             </button>
@@ -153,7 +160,8 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
                 <Search size={18} />
                 <input
                   aria-label="Search events"
-                  placeholder="Search events" aria-describedby="search-help"
+                  placeholder="Search events"
+                  aria-describedby="search-help"
                   value={filters.q}
                   onChange={(e) => setFilters({ ...filters, q: e.target.value })}
                 />
@@ -171,7 +179,10 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
         </div>
         {!history && (
           <>
-            <p id="search-help" className="search-help">Search by name, venue, category or event code. Filter by date (IST) and ticket price.</p>
+            <p id="search-help" className="search-help">
+              Search by name, venue, category or event code. Filter by date (IST) and ticket
+              price.
+            </p>
             <div className="chips flex gap-2 flex-wrap">
               {['', ...categories].map((c) => (
                 <button
@@ -188,10 +199,24 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
                 </button>
               )}
             </div>
-            {filtered&&!loading&&!error&&<div className="results-line" role="status">
-<b>{events.length} {events.length===1?'event':'events'} found</b>
-{[filters.venue,filters.from&&'From '+filters.from,filters.to&&'Through '+filters.to,filters.minPrice&&'Min ₹'+filters.minPrice,filters.maxPrice&&'Max ₹'+filters.maxPrice].filter(Boolean).map((v,i)=><span key={i}>{v}</span>)}
-</div>}
+            {filtered && !loading && !error && (
+              <div className="results-line" role="status">
+                <b>
+                  {events.length} {events.length === 1 ? 'event' : 'events'} found
+                </b>
+                {[
+                  filters.venue,
+                  filters.from && 'From ' + filters.from,
+                  filters.to && 'Through ' + filters.to,
+                  filters.minPrice && 'Min ₹' + filters.minPrice,
+                  filters.maxPrice && 'Max ₹' + filters.maxPrice,
+                ]
+                  .filter(Boolean)
+                  .map((v, i) => (
+                    <span key={i}>{v}</span>
+                  ))}
+              </div>
+            )}
             {expanded && (
               <div className="grid gap-3 grid-cols-2 lg:grid-cols-5 mt-4">
                 {(
@@ -206,7 +231,8 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
                   <label key={key}>
                     {label}
                     <input
-                      type={type} step={type==='number'?'0.01':undefined}
+                      type={type}
+                      step={type === 'number' ? '0.01' : undefined}
                       min={type === 'number' ? 0 : undefined}
                       value={filters[key]}
                       onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}
@@ -272,10 +298,22 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
                   <MapPin size={16} />
                   {s.venue}
                 </p>
-                {!manage&&<><div className="seat-summary"><Armchair size={17}/>{availability(s.seats)}</div>
-                <div className="reference">{s.code} · ID {s.id}</div></>}
+                {!manage && (
+                  <>
+                    <div className="seat-summary">
+                      <Armchair size={17} />
+                      {availability(s.seats)}
+                    </div>
+                    <div className="reference">
+                      {s.code} · ID {s.id}
+                    </div>
+                  </>
+                )}
                 <div className="spread mt-4">
-                  <b>{money(s.price)}{!manage&&<small className="unit"> / ticket</small>}</b>
+                  <b>
+                    {money(s.price)}
+                    {!manage && <small className="unit"> / ticket</small>}
+                  </b>
                   {manage ? (
                     <small>
                       {s.seats} seats · {s.code}

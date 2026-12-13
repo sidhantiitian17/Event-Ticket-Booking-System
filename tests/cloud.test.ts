@@ -79,3 +79,54 @@ test('independent cloud requests restore sessions and committed tickets', async 
     s.close()
   }
 })
+
+test('Google identities require verification, cannot claim existing accounts and keep their subject', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'google-'))
+  const { app, close } = createApp({
+    dbPath: join(root, 'accounts.db'),
+    googleClientId: 'test.apps.googleusercontent.com',
+    adminEmail: 'organizer@example.org',
+    adminPassword: 'test-only-password',
+    verifyGoogle: async (token, audience) => {
+      assert.equal(audience, 'test.apps.googleusercontent.com')
+      if (token === 'bad') throw Error('invalid signature')
+      return {
+        sub: token === 'duplicate' ? 'two' : 'one',
+        email: token === 'duplicate' ? 'organizer@example.org' : 'buyer@example.org',
+        name: 'Test Buyer',
+        email_verified: true,
+        exp: 2000000000,
+      }
+    },
+  })
+  const s = createServer(app).listen(0, '127.0.0.1')
+  try {
+    await once(s, 'listening')
+    const addr = s.address()
+    assert(addr && typeof addr === 'object')
+    const post = (path: string, body: unknown) =>
+      fetch('http://127.0.0.1:' + addr.port + '/api/auth/' + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    assert.equal((await post('google', { credential: 'bad' })).status, 401)
+    assert.equal((await post('google', { credential: 'duplicate' })).status, 409)
+    for (let i = 0; i < 2; i++) {
+      const response = await post('google', { credential: 'valid' })
+      assert.equal(response.status, 200)
+      const user = await response.json()
+      assert.equal(user.role, 'user')
+      assert.equal(user.name, 'Test Buyer')
+      assert.ok(user.token)
+    }
+    assert.equal(
+      (await post('login', { email: 'buyer@example.org', password: 'guess-123' })).status,
+      401,
+    )
+  } finally {
+    s.close()
+    close()
+    rmSync(root, { recursive: true })
+  }
+})

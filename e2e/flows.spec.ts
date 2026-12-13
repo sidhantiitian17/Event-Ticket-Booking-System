@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 async function enter(p: Page, admin = false) {
   await p.goto('/')
   if (!admin) await p.getByText('Create account', { exact: true }).first().click()
-  if(!admin)await p.getByLabel('Full name').fill('Riya Sen')
+  if (!admin) await p.getByLabel('Full name').fill('Riya Sen')
   await p
     .getByLabel('Email')
     .fill(admin ? 'admin@example.org' : 'test' + Date.now() + '@example.org')
@@ -65,16 +65,45 @@ test('sold out shows stay disabled and venue filters can be reset', async ({ pag
   await p.getByLabel('Sign out').click()
   await expect(p.getByText('Welcome back')).toBeVisible()
 })
-test('buyer sees the seat count, price and identifiers from search through checkout',async({page:p})=>{
- await enter(p)
- await p.getByPlaceholder('Search events').fill('LIVE-01')
- const card=p.locator('article')
- await expect(card).toHaveCount(1)
- await expect(card).toContainText('82 seats available')
- await expect(card).toContainText('LIVE-01')
- await expect(card).toContainText('ID 1')
- await card.getByText('Book',{exact:true}).click()
- await expect(p.locator('dialog')).toContainText('82 seats available')
- await p.getByLabel('Increase quantity').click()
- await expect(p.locator('dialog')).toContainText('80 left after booking')
+test('buyer sees the seat count, price and identifiers from search through checkout', async ({
+  page: p,
+}) => {
+  await enter(p)
+  await p.getByPlaceholder('Search events').fill('LIVE-01')
+  const card = p.locator('article')
+  await expect(card).toHaveCount(1)
+  await expect(card).toContainText('82 seats available')
+  await expect(card).toContainText('LIVE-01')
+  await expect(card).toContainText('ID 1')
+  await card.getByText('Book', { exact: true }).click()
+  await expect(p.locator('dialog')).toContainText('82 seats available')
+  await p.getByLabel('Increase quantity').click()
+  await expect(p.locator('dialog')).toContainText('80 left after booking')
+})
+test('configured Google button obtains a credential and opens Discover', async ({ page: p }) => {
+  await p.route('**/api/auth/config', (route) =>
+    route.fulfill({ json: { googleClientId: 'test.apps.googleusercontent.com' } }),
+  )
+  await p.route('https://accounts.google.com/gsi/client', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `let receive;
+ window.google={accounts:{id:{initialize:({callback})=>receive=callback,renderButton:(el)=>{const b=document.createElement('button');b.innerText='Continue with Google';b.onclick=()=>receive({credential:'google-test'});el.appendChild(b)}}}}`,
+    }),
+  )
+  await p.route('**/api/auth/google', async (route) => {
+    expect(route.request().postDataJSON().credential).toBe('google-test')
+    await route.fulfill({
+      json: {
+        name: 'Test Buyer',
+        email: 'test@example.org',
+        role: 'user',
+        token: 'test-session',
+      },
+    })
+  })
+  await p.route('**/api/events', (route) => route.fulfill({ json: [] }))
+  await p.goto('/')
+  await p.getByText('Continue with Google').click()
+  await expect(p.getByText('Upcoming events')).toBeVisible()
 })

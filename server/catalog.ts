@@ -18,7 +18,7 @@ export const eventInput = z.object({
   expectedSeats: z.int().nonnegative().optional(),
 })
 const query = z.object({
-  q:label.optional(),
+  q: label.optional(),
   name: label.optional(),
   venue: label.optional(),
   category: label.optional(),
@@ -44,7 +44,8 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
     const start = (d: string) => Date.parse(d + 'T00:00:00+05:30')
     const from = q.from ? start(q.from) : 0
     const until = q.to ? start(q.to) + 86400000 : Infinity
-    if (from >= until || (q.minPrice ?? 0) > (q.maxPrice ?? Infinity)) fail(400, 'Check that the start date and minimum price do not exceed their upper limits.')
+    if (from >= until || (q.minPrice ?? 0) > (q.maxPrice ?? Infinity))
+      fail(400, 'Check that the start date and minimum price do not exceed their upper limits.')
     const rows = db
       .prepare(
         `SELECT ${projection} FROM events WHERE date>? AND date>=? AND date<?
@@ -56,7 +57,7 @@ export function catalog(db: DatabaseSync, api: Router, admin: RequestHandler, no
         new Date(now()).toISOString(),
         new Date(from).toISOString(),
         q.to ? new Date(until).toISOString() : 'Z',
-        ...Array(4).fill(q.q??''),
+        ...Array(4).fill(q.q ?? ''),
         q.name ?? '',
         q.venue ?? '',
         q.category ?? '',

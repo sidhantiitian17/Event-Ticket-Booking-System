@@ -1,4 +1,10 @@
-export type Session = { name?:string|null;city?:string|null;email: string; role: string; token: string }
+export type Session = {
+  name?: string | null
+  city?: string | null
+  email: string
+  role: string
+  token: string
+}
 export type Show = {
   id: number
   name: string
@@ -65,6 +71,6 @@ export async function request<T>(
   return data
 }
 
-export function availability(seats:number){
- return seats===1?'1 seat available':seats+' seats available'
+export function availability(seats: number) {
+  return seats === 1 ? '1 seat available' : seats + ' seats available'
 }

@@ -181,24 +181,32 @@ test('explicitly reject invalid prices, timestamps and seat counts', async () =>
   await api('events/search?minPrice=100&maxPrice=10', 400, token)
 })
 
-test('profile survives login and blank names are rejected',async()=>{
- const student={email:'profile@example.org',password}
- await api('auth/register',400,'',{...student,name:' '})
- await api('auth/register',201,'',{...student,name:'  Riya Sen ',city:'Pune'})
- const session=await api('auth/login',200,'',student)
- assert.equal(session.name,'Riya Sen')
- assert.equal(session.city,'Pune')
+test('profile survives login and blank names are rejected', async () => {
+  const student = { email: 'profile@example.org', password }
+  await api('auth/register', 400, '', { ...student, name: ' ' })
+  await api('auth/register', 201, '', { ...student, name: '  Riya Sen ', city: 'Pune' })
+  const session = await api('auth/login', 200, '', student)
+  assert.equal(session.name, 'Riya Sen')
+  assert.equal(session.city, 'Pune')
 })
-test('unconfigured Google sign-in is unavailable',async()=>{
- assert.equal((await api('auth/config',200)).googleClientId,null)
- await api('auth/google',503,'',{credential:'invalid'})
+test('unconfigured Google sign-in is unavailable', async () => {
+  assert.equal((await api('auth/config', 200)).googleClientId, null)
+  await api('auth/google', 503, '', { credential: 'invalid' })
 })
-test('combined discovery matches venue, category and code with exact price filters',async()=>{
- const token=await login(adminEmail)
- for(const term of ['yard','music','guard']){
- const results=await api('events/search?q='+term+'&minPrice=19.95&maxPrice=19.95',200,token)
- assert.ok(results.length)
- assert.ok(results.every((s:typeof show)=>[s.name,s.category,s.code,s.venue].some(x=>x.toLowerCase().includes(term))))
- }
- assert.deepEqual(await api('events/search?q=nonexistent',200,token),[])
+test('combined discovery matches venue, category and code with exact price filters', async () => {
+  const token = await login(adminEmail)
+  for (const term of ['yard', 'music', 'guard']) {
+    const results = await api(
+      'events/search?q=' + term + '&minPrice=19.95&maxPrice=19.95',
+      200,
+      token,
+    )
+    assert.ok(results.length)
+    assert.ok(
+      results.every((s: typeof show) =>
+        [s.name, s.category, s.code, s.venue].some((x) => x.toLowerCase().includes(term)),
+      ),
+    )
+  }
+  assert.deepEqual(await api('events/search?q=nonexistent', 200, token), [])
 })
