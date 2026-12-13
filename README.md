@@ -80,6 +80,7 @@ These local demo captures use email authentication. The optional Google control 
 ![Quantity selection and total](docs/checkout.jpg)
 ![Booking history](docs/tickets.jpg)
 <img src="docs/mobile.jpg" width="320" alt="Mobile organizer inventory">
+<img src="docs/profile.png" width="320" alt="Mobile buyer profile with sample account data">
 
 ## My AI Usage
 

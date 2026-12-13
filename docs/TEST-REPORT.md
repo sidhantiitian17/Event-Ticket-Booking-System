@@ -7,13 +7,13 @@ Test environment: Linux x86-64, Node 24.24.0, SQLite files, Playwright 1.66.0. R
 | npm run lint | Biome error check and Prettier passed |
 | npm test | 15 passed including the deployment contract, 0 failed, 0 skipped |
 | npm run build | TypeScript and Vite passed. Lucide emitted a nonblocking module directive warning |
-| npm run verify:browser | 9/9 on the deployment Chromium binary |
+| npm run verify:browser | 10/10 on the deployment Chromium binary |
 | ALL_BROWSERS=1 npm run e2e (application revision 72f4105) | Chromium 9/9, Firefox 9/9, WebKit 9/9 |
 | node scripts/benchmark.ts | All search responses contained the expected two events |
 
 ## Deployment checks
 
-The previous Vercel command ended after the production build. The regression test now simulates failures in each stage and checks that the shell returns an error without continuing. In a separate disposable copy, a deliberately incorrect assertion on the real login page caused the Chromium runner to exit with status 1. No failing probe is included in the release. This change affects verification only. The three-engine results above and benchmark apply to the unchanged application.
+The previous Vercel command ended after the production build. The regression test now simulates failures in each stage and checks that the shell returns an error without continuing. In a separate disposable copy, a deliberately incorrect assertion on the real login page caused the Chromium runner to exit with status 1. No failing probe is included in the release. This change affects verification only. The three-engine results above and benchmark predate the profile feature.
 
 ## Acceptance and regression evidence
 
@@ -27,8 +27,9 @@ The previous Vercel command ended after the production build. The regression tes
 | Persistence | cloud.test.ts checks recovery across independent requests, failed reads and writes and safe errors with a test store |
 | Identity | identity.test.ts uses locally generated RSA signatures and real verification code. Wrong key, audience, issuer, expiry, unverified email and empty subject are rejected. Browser credential delivery is simulated |
 | Customer and admin | flows.spec.ts covers registration, search, booking, reload, cancellation, mobile event creation, replenishment, edits and deletion, sold-out state and sign-out |
+| Profile | The initial opens a read-only dialog. Chromium checks buyer details after reload, long emails at 360px, preserved search, keyboard focus, admin accounts and a simulated Google session without a city. |
 | Time boundary | Both open dialogs retained confirm controls before the fix. After advancing the browser clock across showtime both controls disappear. The event card disables booking, the featured action disappears and cancellation is withdrawn |
-| Accessibility | Axe WCAG A/AA tags through 2.1 on login, registration, discovery, checkout and booking history. No reported violations in these checks. Manual assistive technology review remains open |
+| Accessibility | Axe WCAG A/AA tags through 2.1 on login, registration, discovery, profile, checkout and booking history. No reported violations in these checks. Manual assistive technology review remains open |
 
 The first combined run exposed shared test inventory. The second and third engines saw 81 and 80 seats instead of 82. Each browser now uses its own database and the accessibility journey cancels its reservation. All original stock assertions remain in place.
 
