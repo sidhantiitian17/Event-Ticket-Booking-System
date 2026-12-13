@@ -135,6 +135,7 @@ function Explorer({
               name={session.name}
               email={session.email}
               city={session.city}
+              discoveryCity={session.discoveryCity}
               role={session.role}
             />
             <button type="button" aria-label="Sign out" title="Sign out" onClick={leave}>

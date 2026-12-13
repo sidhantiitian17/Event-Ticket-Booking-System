@@ -7,7 +7,7 @@ Test environment: Linux x86-64, Node 24.24.0, SQLite files, Playwright 1.66.0. R
 | npm run lint | Biome error check and Prettier passed |
 | npm test | 16 passed including the deployment contract, 0 failed, 0 skipped |
 | npm run build | TypeScript and Vite passed. Lucide emitted a nonblocking module directive warning |
-| npm run verify:browser | 14/14 on the deployment Chromium binary |
+| npm run verify:browser | 15/15 on the deployment Chromium binary |
 | ALL_BROWSERS=1 npm run e2e (application revision 72f4105) | Chromium 9/9, Firefox 9/9, WebKit 9/9 |
 | node scripts/benchmark.ts | All search responses contained the expected two events |
 
@@ -28,7 +28,7 @@ The previous Vercel command ended after the production build. The regression tes
 | Identity | identity.test.ts uses locally generated RSA signatures and real verification code. Wrong key, audience, issuer, expiry, unverified email and empty subject are rejected. Browser credential delivery is simulated |
 | Customer and admin | flows.spec.ts covers registration, search, booking, reload, cancellation, mobile event creation, replenishment, edits and deletion, sold-out state and sign-out |
 | City selection | Account isolation, preference persistence and profile independence. Chromium checks Pune-first sorting, all six results, reset, reload, a simulated GPS position, denial, manual city entry, no local events and Skip after denial. |
-| Profile | The initial opens a read-only dialog. Chromium checks buyer details after reload, long emails at 360px, preserved search, keyboard focus, admin accounts and a simulated Google session without a city. |
+| Profile | The initial opens a read-only dialog. Chromium checks buyer details after reload, long emails at 360px, preserved search, keyboard focus, admin accounts and a simulated Google session without a home city. The selected city matches the header after reload, switching and resetting to All cities. A different home city stays visible. |
 | Time boundary | Both open dialogs retained confirm controls before the fix. After advancing the browser clock across showtime both controls disappear. The event card disables booking, the featured action disappears and cancellation is withdrawn |
 | Accessibility | Axe WCAG A/AA tags through 2.1 on login, registration, city picker, discovery, profile, checkout and booking history. No reported violations in these checks. Manual assistive technology review remains open |
 
