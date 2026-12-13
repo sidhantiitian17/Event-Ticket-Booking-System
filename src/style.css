@@ -479,3 +479,52 @@ dialog button:not(.accent) {
   outline: 2px solid var(--lime);
   outline-offset: 4px;
 }
+button.avatar {
+  width: 44px;
+  height: 44px;
+}
+button.avatar:hover {
+  box-shadow: inset 0 0 0 1px var(--lime);
+}
+.profile {
+  overflow-wrap: anywhere;
+}
+.profile h2 {
+  font-size: 1.25rem;
+}
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 0;
+}
+.profile-identity .avatar {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.profile-identity strong {
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+.profile-identity p {
+  color: var(--lime);
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+.profile dl > div {
+  border-top: 1px solid #ffffff20;
+  padding: 16px 0 12px;
+}
+.profile dt {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.profile dd {
+  margin: 5px 0 0 26px;
+}

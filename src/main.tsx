@@ -1,3 +1,4 @@
+import { Profile } from './Profile'
 import { BookingHistory, EventGrid } from './EventLists'
 import { useShowtime } from './useShowtime'
 import { Plus, Armchair } from 'lucide-react'
@@ -105,12 +106,12 @@ function Explorer({ session, leave }: { session: Session; leave: () => void }) {
             )}
           </nav>
           <div className="flex items-center gap-4">
-            <b
-              className="avatar"
-              title={[session.name, session.city, session.email].filter(Boolean).join(' · ')}
-            >
-              {(session.name || session.email)[0].toUpperCase()}
-            </b>
+            <Profile
+              name={session.name}
+              email={session.email}
+              city={session.city}
+              role={session.role}
+            />
             <button type="button" aria-label="Sign out" title="Sign out" onClick={leave}>
               <LogOut size={19} />
             </button>
