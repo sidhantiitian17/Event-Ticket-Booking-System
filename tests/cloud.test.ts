@@ -130,3 +130,53 @@ test('Google identities require verification, cannot claim existing accounts and
     rmSync(root, { recursive: true })
   }
 })
+
+test('a failed snapshot read returns a safe 503 without creating replacement data', async (t) => {
+  const write = t.mock.fn(async () => {})
+  const server = express()
+    .use(
+      cloud({
+        read: async () => {
+          throw Error('private diagnostic')
+        },
+        write,
+      }),
+    )
+    .listen(0, '127.0.0.1')
+  t.after(() => {
+    server.close()
+  })
+  await once(server, 'listening')
+  const address = server.address()
+  assert(address && typeof address === 'object')
+  const response = await fetch('http://127.0.0.1:' + address.port + '/api/events')
+  assert.equal(response.status, 503)
+  assert.deepEqual(await response.json(), { error: 'Storage unavailable. Please retry.' })
+  assert.equal(write.mock.callCount(), 0)
+})
+
+test('unexpected server failures return a generic message and never expose internal errors', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'error-'))
+  const { app, close } = createApp({
+    dbPath: join(root, 'data.db'),
+    now: () => {
+      throw Error('private diagnostic')
+    },
+  })
+  const server = app.listen(0, '127.0.0.1')
+  t.after(() => {
+    server.close()
+    close()
+    rmSync(root, { recursive: true })
+  })
+  await once(server, 'listening')
+  const address = server.address()
+  assert(address && typeof address === 'object')
+  const log = t.mock.method(console, 'error', () => {})
+  const response = await fetch('http://127.0.0.1:' + address.port + '/api/events', {
+    headers: { Authorization: 'Bearer ' + 'a'.repeat(64) },
+  })
+  assert.equal(response.status, 500)
+  assert.deepEqual(await response.json(), { error: 'Unexpected server error' })
+  assert.equal(log.mock.callCount(), 1)
+})
