@@ -392,3 +392,41 @@ test('profile follows Delhi in the header without a signup city and updates afte
       await page.getByRole('button', { name: 'Change city: ' + city }).click()
   }
 })
+
+test('mobile account switch stays in view when Google finishes loading and the keyboard reduces space', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  let release!: () => void
+  const delay = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/auth/config', async (route) => {
+    await delay
+    await route.fulfill({ json: { googleClientId: 'test' } })
+  })
+  await page.route('https://accounts.google.com/gsi/client', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: "window.google={accounts:{id:{initialize(){},renderButton(el){el.appendChild(document.createElement('iframe'))}}}}",
+    }),
+  )
+  await page.goto('/')
+  const signup = page.getByRole('button', { name: 'Create account', exact: true })
+  await page.evaluate(() => document.fonts.ready)
+  const before = await signup.boundingBox()
+  release()
+  await page.locator('.google-login iframe').waitFor()
+  const after = await signup.boundingBox()
+  expect(after?.y).toBe(before?.y)
+  await expect(signup).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize({ width: 360, height: 380 })
+  await page.getByLabel('Password').focus()
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await expect(signup).toBeInViewport({ ratio: 1 })
+  await signup.click()
+  await expect(page.getByLabel('Full name')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeInViewport({
+    ratio: 1,
+  })
+})
