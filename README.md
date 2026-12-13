@@ -28,7 +28,13 @@ npm test
 npm run build
 npx playwright install chromium
 npm run e2e
+# Full local matrix and isolated performance check
+npx playwright install --with-deps chromium firefox webkit
+ALL_BROWSERS=1 npm run e2e
+node scripts/benchmark.ts
 ```
+
+The full matrix uses separate SQLite files on ports 4318–4320. npm test first checks lint and formatting and enforces the measured backend line coverage threshold.
 
 Linux CI may need npx playwright install --with-deps chromium. To use a local executable set CHROMIUM to its path. The browser suite starts its own loopback server on port 4318 with a fresh test database. Stop any other service on that port. Test databases match test-*.db and are ignored. The API tests use temporary on-disk databases.
 
@@ -42,10 +48,10 @@ All routes below use the /api prefix. JSON errors include an error field. Except
 
 | Method | Path | Contract |
 |---|---|---|
-| POST | /auth/register | email and password. Always registers a buyer |
+| POST | /auth/register | email, password, optional name and city. Always registers a buyer |
 | POST | /auth/login | email and password. Returns token, role and email |
 | GET | /events | Upcoming shows, earliest first |
-| GET | /events/search | Combine name, venue, category, from, to, minPrice, maxPrice |
+| GET | /events/search | Combine q, name, venue, category, from, to, minPrice, maxPrice |
 | POST | /events | Admin creates an event |
 | PUT | /events/:id | Admin replaces details. Send expectedSeats for stale edit detection |
 | DELETE | /events/:id | Admin removes a show with no booking history |
@@ -62,11 +68,15 @@ Example event payload
 
 Send ISO timestamps with a timezone. Search dates are inclusive YYYY-MM-DD calendar days in India. Prices are INR. The API stores integer paise and calculates the booking total inside the same write transaction that decrements stock. No card processing or assigned seating is simulated.
 
-A BEGIN IMMEDIATE transaction serializes competing writes before checking availability. Cancellation checks ownership, status and showtime inside the lock before restoring seats. Unique event codes are normalized to uppercase. Historical bookings retain original totals and refer to the current event details. Events with bookings are protected from deletion to preserve receipts. The public listing excludes past events.
+A BEGIN IMMEDIATE transaction serializes competing writes before checking availability. Cancellation checks ownership, status and showtime inside the lock before restoring seats. Unique event codes are normalized to uppercase. Historical bookings retain original totals and refer to the current event details. Events with bookings are protected from deletion to preserve receipts. The authenticated listing excludes past events.
 
 ## Screens
 
+These local demo captures use email authentication. The optional Google control appears when configured.
+
 ![Login](docs/login.jpg)
+![Sign up](docs/signup.jpg)
+![Venue and price filters](docs/filters.jpg)
 ![Quantity selection and total](docs/checkout.jpg)
 ![Booking history](docs/tickets.jpg)
 <img src="docs/mobile.jpg" width="320" alt="Mobile organizer inventory">
@@ -79,9 +89,26 @@ AI accelerated the feedback cycle by running HTTP and browser scenarios against 
 
 [Assessment conversation record](prompts/) is pending the original share link from the author.
 
+I also used Codex to check the implementation against the assessment. A browser clock test exposed a gap that backend tests missed. During review, I learned why the UI needs a deadline independent of inventory polling and why multiple browser engines need separate test data.
+
 ## Credits
 
 Photos are from Unsplash. The filenames in public preserve the original photo identifiers. Each source URL is https://images.unsplash.com/photo- followed by the file stem. Space Grotesk and Anton are distributed through Fontsource. Icons are from Lucide. Event details are fictional sample data.
+
+## Architecture and review
+
+```mermaid
+flowchart LR
+  UI[React SPA] --> API[Express]
+  API --> Auth[Session and role checks]
+  Auth --> Catalog[Event catalog]
+  Auth --> Booking[Booking transactions]
+  Catalog --> DB[(SQLite)]
+  Booking --> DB
+  DB -->|Cloud checkpoint| Blob[Private Vercel Blob]
+```
+
+[Design decisions and interview walkthrough](docs/REVIEW.md)
 
 ## Hosted assessment
 

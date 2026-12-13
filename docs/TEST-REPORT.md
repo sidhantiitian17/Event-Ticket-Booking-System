@@ -1,58 +1,63 @@
-# Local test report
+# Encore verification report · 13 December 2026
 
-Environment: Node 24.24.0, Linux x86-64, SQLite on disk, Playwright 1.66.0 and headless Chromium. No skipped cases. TypeScript and Vite build passed. Vite reported a non-fatal use-client directive warning in Lucide.
+Test environment: Linux x86-64, Node 24.24.0, SQLite files, Playwright 1.66.0. Reproduce from [the project instructions](../README.md#verify). Test data is disposable. Production users and bookings were not used.
 
-## API and coverage
+| Command | Observed result |
+|---|---|
+| npm run lint | Biome error check and Prettier passed |
+| npm test | 14 passed, 0 failed, 0 skipped |
+| npm run build | TypeScript and Vite passed. Lucide emitted a nonblocking module directive warning |
+| ALL_BROWSERS=1 npm run e2e | Chromium 9/9, Firefox 9/9, WebKit 9/9 |
+| node scripts/benchmark.ts | All search responses contained the expected two events |
 
-Captured from npm test. Coverage applies to imported API modules only. It excludes the startup script and SPA.
+## Acceptance and regression evidence
+
+| Requirement | Test evidence |
+|---|---|
+| Registration, login and private access | api.test.ts rejects privilege escalation, duplicate email, bad passwords, missing or expired tokens and blank profile names |
+| Organizer access and catalog | api.test.ts exercises create, edit, delete, add seats, invalid values, duplicate codes on insert and update, role denial and stale inventory |
+| Discovery | Name, venue, category, inclusive IST dates, price, code, combined filters and empty results. Browser checks reset, stock and identifiers |
+| Ticket rules | Two tickets at ₹19.95 give ₹39.90. Invalid counts leave stock unchanged. Two concurrent requests for one seat give one success and one conflict |
+| History and refunds of seats | Buyer isolation, preserved total after repricing, owner-only cancellation, returned stock, repeat cancellation, exact start rejection and storage reopen |
+| Persistence | cloud.test.ts checks recovery across independent requests, failed reads and writes and safe errors with a test store |
+| Identity | identity.test.ts uses locally generated RSA signatures and real verification code. Wrong key, audience, issuer, expiry, unverified email and empty subject are rejected. Browser credential delivery is simulated |
+| Customer and admin | flows.spec.ts covers registration, search, booking, reload, cancellation, mobile event creation, replenishment, edits and deletion, sold-out state and sign-out |
+| Time boundary | Both open dialogs retained confirm controls before the fix. After advancing the browser clock across showtime both controls disappear. The event card disables booking, the featured action disappears and cancellation is withdrawn |
+| Accessibility | Axe WCAG A/AA tags through 2.1 on login, registration, discovery, checkout and booking history. No reported violations in these checks. Manual assistive technology review remains open |
+
+The first combined run exposed shared test inventory. The second and third engines saw 81 and 80 seats instead of 82. Each browser now uses its own database and the accessibility journey cancels its reservation. All original stock assertions remain in place.
+
+## Backend coverage
+
+Node measures imported application modules. Bootstrap files server/index.ts and api/index.ts, the real Vercel storage adapter and React are outside this metric. The test command enforces 100% line coverage on the measured set.
 
 ```text
-✔ registration cannot grant admin, login issues bearer token (254.884539ms)
-✔ admin catalog, unique codes, stock and combined search (61.085498ms)
-✔ last seat race, immutable price, owner-only single cancellation and time limits (148.417763ms)
-✔ stale admin edits cannot undo a reservation, inventory survives reopening (46.222613ms)
-✔ explicitly reject invalid prices, timestamps and seat counts (49.066594ms)
-ℹ tests 5
-ℹ suites 0
-ℹ pass 5
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 1023.690962
 ℹ start of coverage report
 ℹ -------------------------------------------------------------
 ℹ file         | line % | branch % | funcs % | uncovered lines
 ℹ -------------------------------------------------------------
-ℹ server       |        |          |         | 
-ℹ  app.ts      |  98.00 |    93.10 |   90.00 | 94-95
-ℹ  bookings.ts | 100.00 |   100.00 |  100.00 | 
-ℹ  catalog.ts  | 100.00 |    97.78 |  100.00 | 
+ℹ server       |        |          |         |
+ℹ  app.ts      | 100.00 |    80.00 |   87.50 |
+ℹ  auth.ts     | 100.00 |    97.50 |  100.00 |
+ℹ  bookings.ts | 100.00 |   100.00 |  100.00 |
+ℹ  catalog.ts  | 100.00 |    97.83 |  100.00 |
+ℹ  cloud.ts    | 100.00 |   100.00 |  100.00 |
+ℹ  google.ts   | 100.00 |   100.00 |  100.00 |
+ℹ  seed.ts     | 100.00 |   100.00 |  100.00 |
 ℹ -------------------------------------------------------------
-ℹ all files    |  99.30 |    96.88 |   96.30 | 
+ℹ all files    | 100.00 |    95.92 |   97.73 |
 ℹ -------------------------------------------------------------
 ℹ end of coverage report
-
 ```
 
-## Chromium journeys
+## Local search benchmark
 
-```text
-  ✓  1 e2e/flows.spec.ts:12:1 › register, filter, reserve two tickets, reload and cancel (1.6s)
-  ✓  2 e2e/flows.spec.ts:26:1 › mobile admin manages inventory (1.6s)
-  ✓  3 e2e/flows.spec.ts:56:1 › sold out shows stay disabled and venue filters can be reset (873ms)
+Median of three alternating runs per revision. Each run warms up with 20 requests, then performs 240 authenticated searches per concurrency level against six events. CPU includes the client and server. Rates are requests per second, times are milliseconds.
 
-  3 passed (5.3s)
-```
+| Concurrent requests | Baseline 6b167fa rate / p95 | Candidate rate / p50 / p95 | Candidate CPU |
+|---:|---:|---:|---:|
+| 1 | 1457 / 0.98 | 1416 / 0.64 / 1.04 | 282 |
+| 8 | 1014 / 10.45 | 1450 / 5.09 / 8.78 | 217 |
+| 24 | 1479 / 63.57 | 1610 / 8.13 / 52.55 | 198 |
 
-## Evidence and boundaries
-
-| Acceptance | Initial failure | Final evidence |
-|---|---|---|
-| 1 | Missing authentication returned 404 | Registration, role isolation, login and expiry assertions pass |
-| 2 | Event creation returned 404 | Duplicate code, edit, date and price filters, seat addition and deletion pass |
-| 3–4 | Ticket endpoint returned 404 | Two parallel requests for one seat produce one success. Original totals, cancellation and rollback rules pass |
-| 5 | Missing registration and login controls timed out | Desktop customer and mobile admin journeys pass |
-| Inventory regression | Stale update returned 200 | Guarded update returns 409. Another database connection reads the correct stock |
-
-Local verification only. The parallel test uses one server process. No production load, recovery drill, cross-browser matrix or human acceptance review was performed. Synchronous scrypt and SQLite target a small single-host assessment. Before public operation add rate limiting, asynchronous password work, backups and monitoring. Periodic UI refresh is advisory. The API enforces booking time and availability.
+Single-client throughput dipped slightly. Tail latency rises with concurrency. These small loopback samples do not establish production capacity or a statistically significant improvement. Cloud snapshot transfer, payment processing and real Google account consent were not exercised here.
