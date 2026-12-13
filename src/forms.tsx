@@ -59,9 +59,19 @@ export function Auth({ enter }: { enter: (s: Session) => void }) {
       <aside>
         <div>
           <h2>{join ? 'Create account' : 'Welcome back'}</h2>
-          <p>
-            {join ? 'Find your first show.' : 'Sign in to discover events and manage tickets.'}
-          </p>
+          <div className="account-switch">
+            {join ? 'Already a member?' : 'New to Encore?'}{' '}
+            <button
+              type="button"
+              onClick={(event) => {
+                const heading = event.currentTarget.closest('aside')?.querySelector('h2')
+                if (heading && heading.getBoundingClientRect().top < 0) heading.scrollIntoView()
+                setJoin(!join)
+              }}
+            >
+              {join ? 'Sign in' : 'Create account'}
+            </button>
+          </div>
           <Submit
             key={String(join)}
             label={join ? 'Create account' : 'Sign in'}
@@ -121,12 +131,6 @@ export function Auth({ enter }: { enter: (s: Session) => void }) {
             </label>
           </Submit>
           <GoogleLogin enter={enter} />
-          <footer>
-            {join ? 'Already a member?' : 'New to Encore?'}{' '}
-            <button type="button" onClick={() => setJoin(!join)}>
-              {join ? 'Sign in' : 'Create account'}
-            </button>
-          </footer>
         </div>
       </aside>
     </main>

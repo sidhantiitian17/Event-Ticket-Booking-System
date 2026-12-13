@@ -35,7 +35,7 @@ button {
   color: inherit;
 }
 button:hover,
-footer button,
+.account-switch button,
 .status,
 time,
 .brand svg,
@@ -108,7 +108,7 @@ h3 {
 }
 p,
 small,
-footer {
+.account-switch {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -167,13 +167,27 @@ select {
 .auth .accent {
   margin-top: 10px;
 }
-.auth footer {
-  text-align: center;
-  margin-top: 24px;
-  font-size: 14px;
+.account-switch {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 15px;
+  margin: 4px 0 18px;
+  position: sticky;
+  top: 0;
+  background: #10110f;
+  z-index: 1;
 }
-footer button {
-  display: inline;
+.account-switch button {
+  min-height: 44px;
+}
+.account-switch button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.auth input {
+  scroll-margin-top: 80px;
 }
 header {
   border-bottom: 1px solid #ffffff19;
@@ -339,10 +353,10 @@ dialog button:not(.accent) {
 @media (max-width: 820px) {
   .auth {
     grid-template-columns: 1fr;
-    grid-template-rows: 33svh auto;
+    grid-template-rows: clamp(156px, 28svh, 240px) auto;
   }
   .auth section {
-    padding: 24px;
+    padding: 18px 6vw;
   }
   .auth section p {
     display: none;
@@ -351,7 +365,8 @@ dialog button:not(.accent) {
     margin: 0;
   }
   .auth aside {
-    padding: 30px 6vw;
+    padding: 24px 6vw;
+    align-items: start;
   }
   .toolbar {
     margin: 28px 0 18px;
