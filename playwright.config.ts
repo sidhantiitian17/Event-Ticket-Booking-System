@@ -5,7 +5,19 @@ export default defineConfig({
   testDir: 'e2e',
   workers: 1,
   timeout: 30000,
-  use: { baseURL: url, launchOptions: { executablePath: process.env.CHROMIUM } },
+  use: { baseURL: url },
+  projects: [
+    {
+      name: 'chromium',
+      use: { browserName: 'chromium', launchOptions: { executablePath: process.env.CHROMIUM } },
+    },
+    ...(process.env.ALL_BROWSERS === '1'
+      ? [
+          { name: 'firefox', use: { browserName: 'firefox' as const } },
+          { name: 'webkit', use: { browserName: 'webkit' as const } },
+        ]
+      : []),
+  ],
   webServer: {
     command: 'node server/index.ts',
     env: {

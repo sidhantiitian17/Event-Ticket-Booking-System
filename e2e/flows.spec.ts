@@ -188,3 +188,35 @@ for (const mode of ['booking', 'cancellation']) {
     }
   })
 }
+
+test('login, registration, discovery, checkout and history meet automated WCAG checks', async ({
+  page,
+}) => {
+  async function check() {
+    await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
+    const violations = await page.evaluate(async () => {
+      const { violations } = await (
+        window as unknown as Window & { axe: typeof import('axe-core') }
+      ).axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      })
+      return violations.map((rule) => [
+        rule.id,
+        rule.nodes.map((node) => node.target).slice(0, 3),
+      ])
+    })
+    expect.soft(violations).toEqual([])
+  }
+  await page.goto('/')
+  await check()
+  await page.getByText('Create account', { exact: true }).first().click()
+  await check()
+  await enter(page)
+  await page.locator('article').first().waitFor()
+  await check()
+  await page.locator('article button').first().click()
+  await check()
+  await page.getByRole('button', { name: 'Confirm booking' }).click()
+  await page.locator('.pass').first().waitFor()
+  await check()
+})
