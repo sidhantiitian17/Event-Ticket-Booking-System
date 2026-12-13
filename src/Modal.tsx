@@ -9,17 +9,24 @@ export type Action =
   | { kind: 'New event' }
 export function Modal({
   action,
+  currentShow,
+  refreshInventory,
   close,
   done,
 }: {
   action: Action
+  currentShow?: Show
+  refreshInventory: () => void
   close: () => void
   done: (tickets?: boolean) => void
 }) {
   const [qty, setQty] = useState(1)
+  const [acceptedPrice, acceptPrice] = useState(
+    action.kind === 'Book tickets' ? action.show.price : undefined,
+  )
   function content(): ReactNode {
     if (
-      (action.kind === 'Book tickets' && started(action.show.date)) ||
+      (action.kind === 'Book tickets' && started(currentShow?.date ?? action.show.date)) ||
       (action.kind === 'Cancel booking' && started(action.receipt.date))
     )
       return <p role="status">Event has started. This action is no longer available.</p>
@@ -37,7 +44,13 @@ export function Modal({
           <p>Release your tickets for {action.receipt.name}? This cannot be undone.</p>
         </Submit>
       )
-    const show = action.show,
+    if (action.kind === 'Book tickets' && !currentShow)
+      return (
+        <p role="status">
+          This event is no longer available. Close checkout and refresh the list.
+        </p>
+      )
+    const show = currentShow ?? action.show,
       path = 'events/' + show.id
     if (action.kind === 'Delete event')
       return (
@@ -66,11 +79,20 @@ export function Modal({
           </label>
         </Submit>
       )
+    const changed = acceptedPrice !== show.price
+    const insufficient = qty > show.seats
     return (
       <Submit
+        errorScope={show.price + '-' + show.seats}
+        disabled={changed || insufficient}
         label="Confirm booking"
         action={async () => {
-          await request(path + '/book', { tickets: qty })
+          try {
+            await request(path + '/book', { tickets: qty, expectedPrice: show.price })
+          } catch (error) {
+            refreshInventory()
+            throw error
+          }
           done(true)
         }}
       >
@@ -87,8 +109,12 @@ export function Modal({
           </p>
         </div>
         <div className="stock" aria-live="polite">
-          <b>{availability(show.seats)}</b>
-          <span>{show.seats - qty} left after booking</span>
+          <b>{show.seats ? availability(show.seats) : 'Sold out'}</b>
+          {insufficient ? (
+            <span>{show.seats ? 'Reduce your quantity' : 'No tickets left'}</span>
+          ) : (
+            <span>{show.seats - qty} left after booking</span>
+          )}
         </div>
         <div className="spread">
           <span>Tickets · {money(show.price)} each</span>
@@ -112,6 +138,24 @@ export function Modal({
             </button>
           </div>
         </div>
+        {changed && (
+          <div className="price-review" role="status">
+            <p>
+              Price changed from {money(acceptedPrice ?? action.show.price)} to{' '}
+              {money(show.price)} per ticket. New total:{' '}
+              <strong>{money(show.price * qty)}</strong>.
+            </p>
+            {!insufficient && (
+              <button
+                type="button"
+                className="outline-btn"
+                onClick={() => acceptPrice(show.price)}
+              >
+                Accept new price
+              </button>
+            )}
+          </div>
+        )}
         <div className="spread border-t border-white/20 pt-4">
           <b>Total</b>
           <h3>{money(qty * show.price)}</h3>

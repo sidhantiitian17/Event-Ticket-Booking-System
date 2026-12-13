@@ -54,6 +54,8 @@ function Explorer({
     [rev, refresh] = useState(0)
   const [error, setError] = useState(''),
     [loading, setLoading] = useState(true)
+  const checkout = modal?.kind === 'Book tickets'
+  const currentShow = checkout ? events.find((event) => event.id === modal.show.id) : undefined
   useShowtime(events, tickets, modal)
   const history = page === 'My bookings',
     manage = page === 'Manage'
@@ -89,9 +91,14 @@ function Explorer({
     }
   }, [page, filters, filtered, rev])
   useEffect(() => {
-    const id = setInterval(() => refresh((n) => n + 1), 30000)
-    return () => clearInterval(id)
-  }, [])
+    const sync = () => refresh((n) => n + 1)
+    const id = setInterval(sync, checkout ? 10000 : 30000)
+    if (checkout) window.addEventListener('focus', sync)
+    return () => {
+      clearInterval(id)
+      window.removeEventListener('focus', sync)
+    }
+  }, [checkout])
   function navigate(target: string) {
     setPage(target)
     setLoading(true)
@@ -305,6 +312,8 @@ function Explorer({
       {modal && (
         <Modal
           action={modal}
+          currentShow={currentShow}
+          refreshInventory={() => refresh((n) => n + 1)}
           close={() => setModal(undefined)}
           done={(toTickets) => {
             setModal(undefined)

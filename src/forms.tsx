@@ -9,36 +9,40 @@ export const Brand = () => (
   </strong>
 )
 export function Submit({
+  disabled = false,
+  errorScope = '',
   children,
   action,
   label,
 }: {
+  disabled?: boolean
+  errorScope?: string
   children?: ReactNode
   action: (data: FormData) => Promise<void>
   label: string
 }) {
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState('')
+    [error, setError] = useState<{ scope: string; message: string }>()
   return (
     <form
       className="grid gap-4"
       onSubmit={async (e) => {
         e.preventDefault()
-        if (busy) return
+        if (busy || disabled) return
         setBusy(true)
-        setError('')
+        setError(undefined)
         try {
           await action(new FormData(e.currentTarget))
         } catch (err) {
-          setError((err as Error).message)
+          setError({ scope: errorScope, message: (err as Error).message })
         } finally {
           setBusy(false)
         }
       }}
     >
       {children}
-      {error && <p role="alert">{error}</p>}
-      <button className="accent" type="submit" disabled={busy}>
+      {error?.scope === errorScope && <p role="alert">{error.message}</p>}
+      <button className="accent" type="submit" disabled={busy || disabled}>
         {busy ? 'Working…' : label}
         <ArrowUpRight size={18} />
       </button>

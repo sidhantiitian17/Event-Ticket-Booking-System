@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Router } from 'express'
 import { z } from 'zod'
-import { fail } from './catalog.ts'
+import { fail, eventInput } from './catalog.ts'
 
 export function bookings(db: DatabaseSync, api: Router, now: () => number) {
   db.exec(`CREATE TABLE IF NOT EXISTS bookings(
@@ -27,8 +27,11 @@ export function bookings(db: DatabaseSync, api: Router, now: () => number) {
     res.json(db.prepare(summary + ' WHERE b.userId=? ORDER BY b.id DESC').all(res.locals.user.id))
   })
   api.post('/events/:id/book', (req, res) => {
-    const { tickets } = z
-      .object({ tickets: z.int().positive({ error: 'Choose at least one ticket' }) })
+    const { tickets, expectedPrice } = z
+      .object({
+        expectedPrice: eventInput.shape.price.optional(),
+        tickets: z.int().positive({ error: 'Choose at least one ticket' }),
+      })
       .parse(req.body)
     const booked = atomic(() => {
       const event = db.prepare('SELECT * FROM events WHERE id=?').get(req.params.id)
@@ -36,6 +39,9 @@ export function bookings(db: DatabaseSync, api: Router, now: () => number) {
       const timestamp = new Date(now()).toISOString()
       if (String(event.date) <= timestamp) fail(409, 'Event has started')
       if (tickets > Number(event.seats)) fail(409, 'Not enough seats remaining')
+      // Check the displayed unit price under the same lock as seat allocation.
+      if (expectedPrice !== undefined && Math.round(expectedPrice * 100) !== event.cents)
+        fail(409, 'Ticket price changed. Review the new total.')
       db.prepare('UPDATE events SET seats=seats-? WHERE id=?').run(tickets, event.id)
       const entry = db
         .prepare('INSERT INTO bookings(userId,eventId,tickets,total,bookedAt) VALUES(?,?,?,?,?)')

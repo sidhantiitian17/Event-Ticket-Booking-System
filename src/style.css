@@ -647,3 +647,16 @@ button.avatar:hover {
     width: 23px;
   }
 }
+.price-review {
+  border: 1px solid #d3fd6740;
+  background: #d3fd6709;
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  font-size: 15px;
+}
+.price-review strong,
+.price-review button {
+  color: var(--lime);
+}
